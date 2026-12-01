@@ -211,6 +211,19 @@
     "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/KJ_SP.glb",
     "tipo": "Topografia 3D",
     "publico": true,
-    "data": "2026-12-01"
+    "data": "2026-12-01",
+    "vista": {
+      "spherical": {
+        "theta": 2.6049999999999955,
+        "phi": 1.0900000000000014,
+        "radius": 3.3
+      },
+      "panOffset": {
+        "x": -0.19295003265112232,
+        "y": -0.5027231687363782,
+        "z": 0.05887522735722994
+      }
+    },
+    "thumb": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/thumb_kj-sp.jpg"
   }
 ]
