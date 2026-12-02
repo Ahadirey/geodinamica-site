@@ -295,7 +295,7 @@
   .section-header { margin-bottom: 4rem; }
   .section-tag { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--verde-brilho); margin-bottom: 1rem; }
   .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: clamp(1.8rem, 3vw, 2.8rem); line-height: 1.1; letter-spacing: -0.02em; max-width: 600px; }
-  .services-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); }
+  .services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); }
   .service-card { background: var(--pedra); padding: 2.5rem; transition: background 0.3s; cursor: default; }
   .service-card:hover { background: #353533; }
   .service-icon { width: 50px; height: 50px; border-radius: 4px; background: rgba(0,88,73,0.08); border: 1px solid rgba(0,88,73,0.18); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; transition: transform 0.3s ease, border-color 0.3s; }
@@ -366,9 +366,13 @@
   .footer-logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; color: rgba(255,255,255,0.35); }
   .footer-logo-text span { color: var(--verde); opacity: 0.7; }
   .footer-text { font-size: 0.72rem; font-weight: 300; color: rgba(255,255,255,0.22); }
+  .footer-credit { font-size: 0.72rem; font-weight: 400; color: rgba(255,255,255,0.4); text-decoration: none; transition: color 0.2s; }
+  .footer-credit span { color: var(--verde-brilho); }
+  .footer-credit:hover { color: rgba(255,255,255,0.7); }
   .crea-badge { font-size: 0.68rem; font-weight: 400; letter-spacing: 0.06em; color: rgba(255,255,255,0.28); border: 1px solid rgba(255,255,255,0.1); padding: 0.25rem 0.75rem; border-radius: 2px; }
 
   @media (max-width: 1200px) {
+    .services-grid { grid-template-columns: repeat(2, 1fr); }
     .phone-frame { width: 270px; height: 551px; }
   }
   @media (max-width: 900px) {
@@ -562,6 +566,30 @@
       </ul>
     </div>
 
+    <div class="service-card">
+      <div class="service-icon">
+        <svg viewBox="0 0 26 26" fill="none" stroke="#3FBF8F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1.3" y="4.1" width="2" height="2"/>
+          <rect x="1.3" y="9.3" width="2" height="2"/>
+          <rect x="1.3" y="14.5" width="2" height="2"/>
+          <rect x="1.3" y="19.7" width="2" height="2"/>
+          <line x1="6" y1="5.1" x2="24.5" y2="5.1"/>
+          <line x1="6" y1="10.3" x2="24.5" y2="10.3"/>
+          <line x1="6" y1="15.5" x2="12.5" y2="15.5"/>
+          <line x1="6" y1="20.7" x2="12" y2="20.7"/>
+          <circle cx="18.7" cy="18.2" r="4.3"/>
+          <line x1="21.8" y1="21.3" x2="24.8" y2="24.5"/>
+        </svg>
+      </div>
+      <div class="service-title">Viabilidade de Terrenos</div>
+      <ul class="service-items">
+        <li>Viabilidade técnica antes da compra</li>
+        <li>Restrições ambientais: APP, rios e vegetação</li>
+        <li>Conferência de matrícula e divisas</li>
+        <li>Potencial de construção e parcelamento</li>
+      </ul>
+    </div>
+
   </div>
 </section>
 
@@ -680,8 +708,8 @@
   <div class="footer-logo">
     <span class="footer-logo-text">GEO<span>DINÂMICA</span></span>
   </div>
-  <div class="footer-text">© 2017–2026 Geodinâmica · Geologia e Soluções Ambientais · Urubici, SC</div>
-  <div class="crea-badge">CREA SC 187958-4</div>
+  <div class="footer-text">© Geodinâmica · Geologia e Soluções Ambientais · Urubici, SC · Desde 2017</div>
+  <a href="https://icons8.com" target="_blank" rel="noopener" class="footer-credit">Ícones por <span>Icons8</span></a>
 </footer>
 
 <!-- ─── SCRIPTS ──────────────────────────────────────────────── -->
