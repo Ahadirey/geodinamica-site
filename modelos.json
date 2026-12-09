@@ -234,6 +234,19 @@
     "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/3dfabiano.glb",
     "tipo": "Topografia 3D",
     "publico": true,
-    "data": "2026-12-09"
+    "data": "2026-12-09",
+    "vista": {
+      "spherical": {
+        "theta": -3.6800000000000006,
+        "phi": 1.0199999999999998,
+        "radius": 2.4000000000000004
+      },
+      "panOffset": {
+        "x": -0.13370803373941,
+        "y": -0.2314909591874643,
+        "z": -0.273433133808395
+      }
+    },
+    "thumb": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/thumb_3dfabiano.jpg"
   }
 ]
