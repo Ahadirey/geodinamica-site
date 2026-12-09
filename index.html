@@ -166,9 +166,13 @@
     .hero-tag { order: 1; align-self: flex-start; margin-bottom: 1.4rem; }
     .hero h1 { order: 2; margin-bottom: 0.9rem; }
     .hero-sub { order: 3; margin-bottom: 0.4rem; }
-    #hero-canvas { order: 4; position: relative; inset: auto; width: calc(100% + 3rem); margin: 0 -1.5rem; height: 54vh; min-height: 320px; }
+    /* o terreno ocupa mais tela: o bloco sobe por trás do título e do texto (que ficam por cima) */
+    #hero-canvas { order: 4; position: relative; inset: auto; z-index: 0; pointer-events: none;
+                   width: calc(100% + 3rem); margin: -20vh -1.5rem 0; height: 66vh; min-height: 420px; }
+    .hero-tag, .hero h1, .hero-sub { position: relative; z-index: 2; text-shadow: 0 1px 10px rgba(20,24,22,0.95), 0 0 2px rgba(20,24,22,0.8); }
+    .hero-legend, .hero-actions { position: relative; z-index: 2; }
     .hero-veil { display: none; }
-    .hero-carregando { order: 4; position: relative; left: auto; top: auto; transform: none; height: 0; overflow: visible; align-self: center; margin-top: -27vh; margin-bottom: 27vh; }
+    .hero-carregando { order: 4; position: relative; z-index: 2; left: auto; top: auto; transform: none; height: 0; overflow: visible; align-self: center; margin-top: -33vh; margin-bottom: 33vh; }
     .hero-legend { order: 5; position: static; gap: 0.4rem; margin: 0.6rem 0 1.8rem; }
     .hl-item { font-size: 0.66rem; letter-spacing: 0.03em; }
     .hero-actions { order: 6; }
@@ -629,12 +633,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   var CENA = 'cenas/rpab/';          /* pasta do pacote */
   var TEMPO = {                                       /* início, duração (s) */
-    revela: [0.0, 4.5], camera: [0.0, 20.0],
+    revela: [0.0, 4.5], camera: [0.0, 24.0],
     limite: [4.2, 3.0],
     curvas: [7.0, 4.6],  curvaUma: 1.3,
-    estrada: [11.4, 2.2],
-    rio:    [13.2, 3.0],
-    app:    [16.0, 3.2], appBorda: [18.4, 1.6]
+    estrada: [11.4, 3.6],                             /* sobe do ponto mais baixo */
+    rio:    [15.0, 4.6],                              /* desce das nascentes, todos juntos */
+    app:    [19.4, 3.2], appBorda: [21.8, 1.6]
   };
   var COR = {
     fundo: 0x222825,
@@ -696,6 +700,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function suave(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
   function fase(t, ini, dur) { return suave((t - ini) / dur); }
+  /* quase constante (velocidade de desenho uniforme), só arredondada nas pontas */
+  function faseLin(t, ini, dur) { var x = Math.min(1, Math.max(0, (t - ini) / dur)); return 0.65 * x + 0.35 * suave(x); }
 
   function inicia() {
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
@@ -735,6 +741,7 @@ document.addEventListener('DOMContentLoaded', () => {
       var CAM  = { ini: { th: q('th0', -1.25), ph: q('ph0', 0.32), R: q('R0', 400) },          /* estrada no centro, subindo o morro */
                    fim: { th: q('th1', -1.9),  ph: q('ph1', 0.58), R: q('R1', 640) } };         /* estrada na diagonal */
       var ZOOM = q('zoom', 1.4);                     /* computador: terreno 40% maior, passa por trás do título */
+      var ZOOMM = q('mzoom', 1.27);                  /* celular: bloco mais alto + zoom = terreno ~55% maior; mais que isso corta as laterais */
       var CAMM = { ini: { th: q('mth0', -1.25), ph: q('mph0', 0.45), R: q('mR0', 600) },          /* celular (retrato) */
                    fim: { th: q('mth1', -1.9),  ph: q('mph1', 0.75), R: q('mR1', 660) } };
       var cx = (bb.xmin + bb.xmax) / 2, cz = (bb.zmin + bb.zmax) / 2;
@@ -779,6 +786,10 @@ document.addEventListener('DOMContentLoaded', () => {
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
         var amin = Math.min.apply(null, P.a), amax = Math.max.apply(null, P.a);
+        if (modo === 'sobe') {   /* estrada: enche de baixo para cima, pela cota de cada ponto */
+          P = { pos: P.pos, idx: P.idx, a: P.pos.filter(function (v, i) { return i % 3 === 1; }) };
+          amin = Math.min.apply(null, P.a); amax = Math.max.apply(null, P.a); modo = 'rio';
+        }
         var a = modo === 'rio' ? P.a.map(function (v) { return (v - amin) / Math.max(1e-6, amax - amin); }) : P.a;
         /* APP: a frente cresce até o ponto mais distante (30 m do curso, 50 m em volta da nascente) */
         var alcance = modo === 'app' ? Math.max(amax, D.app && D.app.largura_m || 0) : 1;
@@ -801,7 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
       var PR = C.preench || {};   /* cada camada é opcional: o que o terreno não tiver simplesmente não aparece */
       var fRio = PR.rio ? preenchimento(PR.rio, COR.rioFaixa, 0.38, 'rio') : null;
       var fApp = PR.app ? preenchimento(PR.app, COR.appFaixa, 0.26, 'app') : null;
-      var fEst = PR.estrada ? preenchimento(PR.estrada, COR.estradaFaixa, 0.45, 'rio') : null;
+      var fEst = PR.estrada ? preenchimento(PR.estrada, COR.estradaFaixa, 0.45, 'sobe') : null;
 
       /* ── linhas (Line2: espessura em pixels), sempre por cima do modelo ── */
       function linha(pts, cor, larg, opac, ordem) {
@@ -809,7 +820,8 @@ document.addEventListener('DOMContentLoaded', () => {
         var a = []; for (var i = 0; i < pts.length; i++) a.push(pts[i][0], pts[i][1], pts[i][2]);
         g.setPositions(a);
         var m = new THREE.LineMaterial({ color: lin(cor), linewidth: larg, transparent: true, opacity: opac,
-                                         dashed: true, dashSize: 0, gapSize: 1e6, dashScale: 1 });
+                                         dashSize: 0, gapSize: 1e6, dashScale: 1 });
+        m.defines.USE_DASH = '';   /* three r128: o traço progressivo só liga com este define ('dashed: true' não basta) */
         m.depthTest = false; m.depthWrite = false;
         mats.push(m);
         var l = new THREE.Line2(g, m); l.computeLineDistances();
@@ -846,9 +858,42 @@ document.addEventListener('DOMContentLoaded', () => {
         l.userData.ordem = cotas.indexOf(c.cota); desenha(l, 1); l.visible = false; return l;
       });
 
-      /* rio: margens no sentido da correnteza (o pacote já vem de montante para jusante) */
-      var margens = (C.rio ? C.rio.margens : []).map(function (p) { return linha(p, COR.margem, 2.2, 1.0, 10); });
-      var bordasEst = (C.estrada || []).map(function (p) { return linha(p, COR.estrada, 1.6, 0.9, 9); });
+      /* encadeia: orienta cada trecho pela cota (sobe = do mais baixo para o mais alto; senão do mais alto
+         para o mais baixo), divide anéis fechados em dois lados e calcula quando cada trecho começa, para que
+         a linha corra contínua pelos trechos emendados, na mesma velocidade em metros para todos */
+      function compr(p) { var c = 0; for (var j = 1; j < p.length; j++) c += Math.hypot(p[j][0] - p[j-1][0], p[j][1] - p[j-1][1], p[j][2] - p[j-1][2]); return c; }
+      function encadeia(partes, sobe) {
+        var sg = sobe ? 1 : -1, L = [];
+        partes.forEach(function (p) {
+          if (p.length < 2) return;
+          var fechado = Math.hypot(p[0][0] - p[p.length-1][0], p[0][2] - p[p.length-1][2]) < 0.5;
+          if (fechado) {
+            var anel = p.slice(0, -1), i0 = 0, i1 = 0;
+            anel.forEach(function (q, i) { if (sg * q[1] < sg * anel[i0][1]) i0 = i; });
+            anel = anel.slice(i0).concat(anel.slice(0, i0));
+            anel.forEach(function (q, i) { if (sg * q[1] > sg * anel[i1][1]) i1 = i; });
+            L.push(anel.slice(0, i1 + 1)); L.push([anel[0]].concat(anel.slice(i1).reverse()));
+          } else L.push(sg * p[0][1] <= sg * p[p.length-1][1] ? p : p.slice().reverse());
+        });
+        var it = L.map(function (p) { return { p: p, comp: compr(p), atraso: 0 }; });
+        for (var passo = 0; passo < 6; passo++) it.forEach(function (a) { it.forEach(function (b) {
+          if (a === b) return; var f = b.p[b.p.length-1], o = a.p[0];
+          if (Math.hypot(f[0] - o[0], f[1] - o[1], f[2] - o[2]) < 1.5) a.atraso = Math.max(a.atraso, b.atraso + b.comp);
+        }); });
+        var total = Math.max.apply(null, it.map(function (a) { return a.atraso + a.comp; }).concat([1]));
+        return it.map(function (a) { a.total = total; return a; });
+      }
+      /* desenha um conjunto encadeado: f = 0..1 do tempo da fase */
+      function desenhaCadeia(ls, f) { ls.forEach(function (l) { var u = l.userData; desenha(l, Math.max(0, Math.min(1, (f * u.total - u.atraso) / Math.max(1e-6, u.comp)))); }); }
+      function linhasCadeia(partes, sobe, cor, larg, opac, ordem) {
+        return encadeia(partes, sobe).map(function (a) {
+          var l = linha(a.p, cor, larg, opac, ordem); l.userData.atraso = a.atraso; l.userData.total = a.total; return l;
+        });
+      }
+      /* cursos d'água: todos começam juntos nas nascentes (ponto mais alto) e descem devagar */
+      var margens = linhasCadeia(C.rio ? C.rio.margens : [], false, COR.margem, 2.2, 1.0, 10);
+      /* estrada: começa no ponto mais baixo e sobe */
+      var bordasEst = linhasCadeia(C.estrada || [], true, COR.estrada, 1.6, 0.9, 9);
       /* APP: borda verde, depois que o preenchimento termina de crescer */
       var bordasApp = (C.app || []).map(function (p) { return linha(p, COR.app, 2.4, 1.0, 10); });
 
@@ -887,7 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         movel = w <= 900;
-        camera.zoom = movel ? 1 : ZOOM;
+        camera.zoom = movel ? ZOOMM : ZOOM;
         if (!movel) {                                    /* texto à esquerda, terreno à direita */
           var desloc = +(Q.get('dx') || 0.02);
           camera.setViewOffset(w * (1 + 2 * desloc), h, 0, 0, w, h);
@@ -918,12 +963,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         acende('curvas', reduz || t > TEMPO.curvas[0] + 0.3);
 
-        var pe = reduz ? 1 : fase(t, TEMPO.estrada[0], TEMPO.estrada[1]);
-        bordasEst.forEach(function (l) { desenha(l, pe); });
+        var pe = reduz ? 1 : faseLin(t, TEMPO.estrada[0], TEMPO.estrada[1]);
+        desenhaCadeia(bordasEst, pe);
         if (fEst) fEst.uniforms.uProg.value = pe * 1.06; acende('estrada', pe > 0.05);
 
-        var pr = reduz ? 1 : fase(t, TEMPO.rio[0], TEMPO.rio[1]);
-        margens.forEach(function (l) { desenha(l, pr); });
+        var pr = reduz ? 1 : faseLin(t, TEMPO.rio[0], TEMPO.rio[1]);
+        desenhaCadeia(margens, pr);
         if (fRio) fRio.uniforms.uProg.value = pr * 1.06; acende('rio', pr > 0.05);
 
         var pa = reduz ? 1 : fase(t, TEMPO.app[0], TEMPO.app[1]);
@@ -935,7 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderer.render(scene, camera);
       }
-      window.__hero3d = { quadro: quadro };   /* para testes */
+      window.__hero3d = { quadro: quadro, TEMPO: TEMPO, margens: margens, bordasEst: bordasEst };   /* para testes */
       if (reduz) { quadro(99); return; }
       /* relógio só anda com o hero visível: se a página abrir em segundo plano ou rolada,
          a animação começa quando a pessoa realmente olha para ela */
