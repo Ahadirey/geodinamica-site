@@ -183,10 +183,10 @@
   {
     "id": "kj-sp",
     "nome": "Terreno rural",
-    "descricao": "Fotogrametria",
+    "descricao": "Aerolevantamento Planialtimétrico",
     "arquivo": "KJ_SP.glb",
     "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/KJ_SP.glb",
-    "tipo": "Topografia 3D",
+    "tipo": "Fotogrametria",
     "publico": true,
     "data": "2026-12-01",
     "vista": {
