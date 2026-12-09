@@ -904,7 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
         var inteiro = function (v) { return fmt(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1); };
         var h = '';
         if (D.limite && limites.length) h += '<div class="hl-item" data-f="limite"><span class="hl-sw lim"></span><span>Limite do imóvel · <b>' + fmt(D.limite.area_m2 / 10000, 2) + ' ha</b></span></div>';
-        if (D.curvas) h += '<div class="hl-item" data-f="curvas"><span class="hl-sw cur"></span><span>Curvas de nível · <b>' + inteiro(D.curvas.intervalo_m) + ' m</b></span></div>';
+        if (D.curvas) h += '<div class="hl-item" data-f="curvas"><span class="hl-sw cur"></span><span>Curvas de nível</span></div>';
         if (D.estrada && bordasEst.length) h += '<div class="hl-item" data-f="estrada"><span class="hl-sw est"></span><span>Estradas e acessos</span></div>';
         if (D.rio && margens.length) h += '<div class="hl-item" data-f="rio"><span class="hl-sw rio"></span><span>' + (D.rio.largura_media_m ? 'Rio · margens levantadas' : 'Cursos d\'água') + '</span></div>';
         if (D.app && bordasApp.length) h += '<div class="hl-item" data-f="app"><span class="hl-sw app"></span><span>APP · <b>' + fmt(D.app.largura_m || 30, 0) + ' m</b> ' + (D.rio && D.rio.largura_media_m ? 'a partir das margens' : 'dos cursos d\'água') +
