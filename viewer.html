@@ -129,6 +129,7 @@
   .cp-sw.lim { border: 2px solid #EF9F27; }
   .cp-sw.cur { height: 0; border-top: 1.5px solid rgba(255,255,255,0.9); }
   .cp-sw.rio { background: rgba(110,186,240,0.45); border: 1.5px solid #8FD0FF; }
+  .cp-sw.est { background: rgba(201,180,142,0.45); border: 1.5px solid #D8C3A0; }
   .cp-sw.app { background: rgba(103,193,135,0.3); border: 1.5px solid #67C187; }
   .cp-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
   .cp-nome { font-size: 0.78rem; color: rgba(255,255,255,0.5); transition: color 0.25s; }
@@ -503,7 +504,8 @@ function loadGLB(url) {
 // modelo, então aparecem mesmo sob árvores. Só entra no painel o que o arquivo tem.
 const CAMADAS_COR = {
   limite: 0xEF9F27, curva: 0xffffff, mestra: 0xfff4e6,
-  margem: 0x8FD0FF, rioFaixa: 0x6EBAF0, app: 0x67C187, appFaixa: 0x67C187
+  margem: 0x8FD0FF, rioFaixa: 0x6EBAF0, app: 0x67C187, appFaixa: 0x67C187,
+  estrada: 0xD8C3A0, estradaFaixa: 0xC9B48E
 };
 const camadasMats = [];            // LineMaterials (resolução da tela)
 const camadasGrupos = {};          // id → { obj, mats:[{m, base}], alvo, atual }
@@ -553,6 +555,11 @@ async function carregarCamadas(model) {
   if (C.limite) grupo('limite', C.limite.map(p => linha(p, CAMADAS_COR.limite, 3, 1, 12)));
   if (C.curvas) grupo('curvas', C.curvas.map(c => linha(c.p, c.mestra ? CAMADAS_COR.mestra : CAMADAS_COR.curva,
                                                          c.mestra ? 1.8 : 0.9, c.mestra ? 0.8 : 0.38, 8)));
+  if (C.estrada) {
+    const it = C.estrada.map(p => linha(p, CAMADAS_COR.estrada, 1.6, 0.9, 9));
+    if (C.preench && C.preench.estrada) it.push(malha(C.preench.estrada, CAMADAS_COR.estradaFaixa, 0.45));
+    grupo('estrada', it);
+  }
   if (C.rio) {
     const it = C.rio.margens.map(p => linha(p, CAMADAS_COR.margem, 2.2, 1, 10));
     if (C.preench && C.preench.rio) it.push(malha(C.preench.rio, CAMADAS_COR.rioFaixa, 0.36));
@@ -574,15 +581,16 @@ function montarPainel(D) {
     limite: { nome: 'Limite do imóvel', sw: 'lim',
               val: D.limite ? fmt(D.limite.area_m2 / 10000, 2) + ' ha' : '' },
     curvas: { nome: 'Curvas de nível', sw: 'cur',
-              val: D.curvas && D.curvas.intervalo_m ? 'a cada ' + fmt(D.curvas.intervalo_m, 1) + ' m' : '' },
+              val: D.curvas && D.curvas.intervalo_m ? 'a cada ' + fmt(D.curvas.intervalo_m, Number.isInteger(D.curvas.intervalo_m) ? 0 : 1) + ' m' : '' },
+    estrada: { nome: 'Estradas e acessos', sw: 'est', val: '' },
     rio:    { nome: "Curso d'água", sw: 'rio',
               val: D.rio && D.rio.largura_media_m ? '~' + fmt(D.rio.largura_media_m, 0) + ' m de largura' : '' },
     app:    { nome: 'APP', sw: 'app',
-              val: D.app && D.app.largura_m ? fmt(D.app.largura_m, 0) + ' m das margens' : '' }
+              val: D.app && D.app.largura_m ? fmt(D.app.largura_m, 0) + ' m ' + (D.rio && D.rio.largura_media_m ? 'das margens' : 'dos cursos d\'água') : '' }
   };
   const painel = document.getElementById('camadas-painel');
   const lista = painel.querySelector('.cp-lista');
-  ['limite', 'curvas', 'rio', 'app'].filter(id => camadasGrupos[id]).forEach(id => {
+  ['limite', 'curvas', 'estrada', 'rio', 'app'].filter(id => camadasGrupos[id]).forEach(id => {
     const i = info[id];
     const b = document.createElement('button');
     b.className = 'cp-item on'; b.type = 'button'; b.setAttribute('aria-pressed', 'true');

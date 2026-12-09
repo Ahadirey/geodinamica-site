@@ -143,6 +143,7 @@
   .hl-sw.lim { border: 2px solid #EF9F27; }
   .hl-sw.cur { height: 0; border-top: 1.5px solid rgba(255,255,255,0.85); }
   .hl-sw.rio { background: rgba(110,185,240,0.45); border: 1.5px solid #8FD0FF; }
+  .hl-sw.est { background: rgba(201,180,142,0.45); border: 1.5px solid #D8C3A0; }
   .hl-sw.app { background: rgba(103,193,135,0.3); border: 1.5px solid #67C187; }
   .hero-credit {
     position: absolute; left: 3rem; bottom: 2.6rem; z-index: 1; pointer-events: none;
@@ -616,7 +617,8 @@ document.addEventListener('DOMContentLoaded', () => {
      2. o limite se desenha a partir de um vértice, pelos dois lados,
         até se encontrar do outro lado
      3. as curvas de nível caem uma a uma, da mais alta para a mais baixa
-     4. o rio: margens desenhadas no sentido da correnteza + faixa azul
+     4. estradas/acessos (se houver)
+     5. o rio: margens desenhadas no sentido da correnteza + faixa azul
      5. a APP cresce a partir das margens até a largura legal
    Tempos em TEMPO (segundos). Cores em COR. prefers-reduced-motion →
    quadro final parado. ?t=12 na URL congela no segundo 12 (conferência).
@@ -625,20 +627,22 @@ document.addEventListener('DOMContentLoaded', () => {
   var canvas = document.getElementById('hero-canvas');
   if (!canvas) return;
 
-  var CENA = 'cenas/terreno-rio/';          /* pasta do pacote */
+  var CENA = 'cenas/rpab/';          /* pasta do pacote */
   var TEMPO = {                                       /* início, duração (s) */
-    revela: [0.0, 4.5], camera: [0.0, 7.0],
+    revela: [0.0, 4.5], camera: [0.0, 20.0],
     limite: [4.2, 3.0],
     curvas: [7.0, 4.6],  curvaUma: 1.3,
-    rio:    [11.4, 3.0],
-    app:    [14.2, 3.2], appBorda: [16.6, 1.6]
+    estrada: [11.4, 2.2],
+    rio:    [13.2, 3.0],
+    app:    [16.0, 3.2], appBorda: [18.4, 1.6]
   };
   var COR = {
     fundo: 0x222825,
     limite: 0xEF9F27,                                 /* laranja Geodinâmica */
     curva: 0xffffff, mestra: 0xfff4e6,
     margem: 0x8FD0FF, rioFaixa: 0x6EBAF0,             /* azul claro */
-    app: 0x67C187, appFaixa: 0x67C187                 /* verde-vivo */
+    app: 0x67C187, appFaixa: 0x67C187,                /* verde-vivo */
+    estrada: 0xD8C3A0, estradaFaixa: 0xC9B48E         /* areia (acessos) */
   };
   /* A animação roda sempre: no Windows com "efeitos de animação" desligados o navegador pede
      movimento reduzido e o hero aparecia já pronto. Para voltar a respeitar isso: troque false pela linha abaixo.
@@ -720,12 +724,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function monta(C, D, gltf) {
       var bb = C.bbox;
       var Q = new URLSearchParams(location.search);   /* ajuste fino pela URL (só para testes) */
-      var CAM = { th: +(Q.get('th') || 2.35), ph: +(Q.get('ph') || 0.48), R: +(Q.get('R') || 440) };
-      var CAMM = { th: +(Q.get('mth') || Math.PI), ph: +(Q.get('mph') || 0.8), R: +(Q.get('mR') || 470) };   /* celular (retrato) */
+      /* câmera: começa em INI e gira devagar até FIM ao longo da animação (th = giro, ph = inclinação, R = distância) */
+      function q(n, d) { var v = Q.get(n); return v === null ? d : +v; }
+      var CAM  = { ini: { th: q('th0', -1.25), ph: q('ph0', 0.32), R: q('R0', 380) },
+                   fim: { th: q('th1', -0.95), ph: q('ph1', 0.75), R: q('R1', 470) } };
+      var CAMM = { ini: { th: q('mth0', -1.25), ph: q('mph0', 0.45), R: q('mR0', 600) },          /* celular (retrato) */
+                   fim: { th: q('mth1', -0.95), ph: q('mph1', 0.85), R: q('mR1', 660) } };
       var cx = (bb.xmin + bb.xmax) / 2, cz = (bb.zmin + bb.zmax) / 2;
       var yb = bb.ymin;
       root.position.set(-cx, -yb, -cz);
       var raioMax = Math.hypot(bb.xmax - bb.xmin, bb.zmax - bb.zmin) / 2 + 30;
+      var ESC = raioMax / 207;   /* câmera proporcional ao tamanho do terreno (207 = terreno de referência) */
 
       /* ── modelo visível: só a revelação no shader ── */
       var U = {
@@ -780,8 +789,10 @@ document.addEventListener('DOMContentLoaded', () => {
         var mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; root.add(mesh);
         return m;
       }
-      var fRio = preenchimento(C.preench.rio, COR.rioFaixa, 0.38, 'rio');
-      var fApp = preenchimento(C.preench.app, COR.appFaixa, 0.26, 'app');
+      var PR = C.preench || {};   /* cada camada é opcional: o que o terreno não tiver simplesmente não aparece */
+      var fRio = PR.rio ? preenchimento(PR.rio, COR.rioFaixa, 0.38, 'rio') : null;
+      var fApp = PR.app ? preenchimento(PR.app, COR.appFaixa, 0.26, 'app') : null;
+      var fEst = PR.estrada ? preenchimento(PR.estrada, COR.estradaFaixa, 0.45, 'rio') : null;
 
       /* ── linhas (Line2: espessura em pixels), sempre por cima do modelo ── */
       function linha(pts, cor, larg, opac, ordem) {
@@ -802,16 +813,21 @@ document.addEventListener('DOMContentLoaded', () => {
       /* desenha 0..1 do comprimento (dash progressivo, suave dentro do segmento) */
       function desenha(l, p) { l.material.dashSize = l.userData.comp * p + (p >= 1 ? 1 : 0); l.visible = p > 0; }
 
-      /* limite: começa no vértice mais próximo da câmera e corre pelos dois lados */
-      var anel = C.limite[0].slice(); if (anel.length > 1) anel.pop();
-      var cam0 = posCamera(0);
-      var ini = 0, best = 1e9;
-      anel.forEach(function (p, i) { var d = Math.hypot(p[0] - cx - cam0.x, p[2] - cz - cam0.z); if (d < best) { best = d; ini = i; } });
-      anel = anel.slice(ini).concat(anel.slice(0, ini)); anel.push(anel[0]);
-      var acum = [0]; for (var i = 1; i < anel.length; i++) acum.push(acum[i-1] + Math.hypot(anel[i][0] - anel[i-1][0], anel[i][2] - anel[i-1][2]));
-      var meio = 0; while (acum[meio] < acum[acum.length - 1] / 2) meio++;
-      var limA = linha(anel.slice(0, meio + 1), COR.limite, 3.2, 1.0, 12);
-      var limB = linha(anel.slice(meio).reverse(), COR.limite, 3.2, 1.0, 12);
+      /* limite: começa no vértice mais próximo da câmera e corre pelos dois lados
+         (se o modelo não cobre o imóvel todo, cada trecho visível se desenha de ponta a ponta) */
+      var cam0 = posCamera(0), limites = [];
+      if (C.limite_fechado !== false && C.limite.length === 1) {
+        var anel = C.limite[0].slice(); if (anel.length > 1) anel.pop();
+        var ini = 0, best = 1e9;
+        anel.forEach(function (p, i) { var d = Math.hypot(p[0] - cx - cam0.x, p[2] - cz - cam0.z); if (d < best) { best = d; ini = i; } });
+        anel = anel.slice(ini).concat(anel.slice(0, ini)); anel.push(anel[0]);
+        var acum = [0]; for (var i = 1; i < anel.length; i++) acum.push(acum[i-1] + Math.hypot(anel[i][0] - anel[i-1][0], anel[i][2] - anel[i-1][2]));
+        var meio = 0; while (acum[meio] < acum[acum.length - 1] / 2) meio++;
+        limites.push(linha(anel.slice(0, meio + 1), COR.limite, 3.2, 1.0, 12));
+        limites.push(linha(anel.slice(meio).reverse(), COR.limite, 3.2, 1.0, 12));
+      } else {
+        C.limite.forEach(function (p) { limites.push(linha(p, COR.limite, 3.2, 1.0, 12)); });
+      }
 
       /* curvas: uma por vez, da mais alta para a mais baixa, caindo sobre o terreno */
       var curvas = C.curvas.slice().sort(function (a, b) { return b.cota - a.cota; });
@@ -822,20 +838,23 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       /* rio: margens no sentido da correnteza (o pacote já vem de montante para jusante) */
-      var margens = [];
-      C.rio.margens.forEach(function (partes) { partes.forEach(function (p) { margens.push(linha(p, COR.margem, 2.2, 1.0, 10)); }); });
+      var margens = (C.rio ? C.rio.margens : []).map(function (p) { return linha(p, COR.margem, 2.2, 1.0, 10); });
+      var bordasEst = (C.estrada || []).map(function (p) { return linha(p, COR.estrada, 1.6, 0.9, 9); });
       /* APP: borda verde, depois que o preenchimento termina de crescer */
-      var bordasApp = C.app.map(function (p) { return linha(p, COR.app, 2.4, 1.0, 10); });
+      var bordasApp = (C.app || []).map(function (p) { return linha(p, COR.app, 2.4, 1.0, 10); });
 
       /* legenda com os números do levantamento */
       var fmt = function (v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); };
       var leg = document.getElementById('hero-legend');
       if (leg && D) {
-        leg.innerHTML =
-          '<div class="hl-item" data-f="limite"><span class="hl-sw lim"></span><span>Limite do imóvel · <b>' + fmt(D.limite.area_m2 / 10000, 2) + ' ha</b></span></div>' +
-          '<div class="hl-item" data-f="curvas"><span class="hl-sw cur"></span><span>Curvas de nível · <b>' + fmt(D.curvas.intervalo_m, 1) + ' m</b></span></div>' +
-          '<div class="hl-item" data-f="rio"><span class="hl-sw rio"></span><span>Rio · margens levantadas</span></div>' +
-          '<div class="hl-item" data-f="app"><span class="hl-sw app"></span><span>APP · <b>' + fmt(D.app.largura_m, 0) + ' m</b> a partir das margens</span></div>';
+        var inteiro = function (v) { return fmt(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1); };
+        var h = '';
+        if (D.limite) h += '<div class="hl-item" data-f="limite"><span class="hl-sw lim"></span><span>Limite do imóvel · <b>' + fmt(D.limite.area_m2 / 10000, 2) + ' ha</b></span></div>';
+        if (D.curvas) h += '<div class="hl-item" data-f="curvas"><span class="hl-sw cur"></span><span>Curvas de nível · <b>' + inteiro(D.curvas.intervalo_m) + ' m</b></span></div>';
+        if (D.estrada && bordasEst.length) h += '<div class="hl-item" data-f="estrada"><span class="hl-sw est"></span><span>Estradas e acessos</span></div>';
+        if (D.rio && margens.length) h += '<div class="hl-item" data-f="rio"><span class="hl-sw rio"></span><span>' + (D.rio.largura_media_m ? 'Rio · margens levantadas' : 'Cursos d\'água') + '</span></div>';
+        if (D.app && bordasApp.length) h += '<div class="hl-item" data-f="app"><span class="hl-sw app"></span><span>APP · <b>' + fmt(D.app.largura_m || 30, 0) + ' m</b> ' + (D.rio && D.rio.largura_media_m ? 'a partir das margens' : 'dos cursos d\'água') + '</span></div>';
+        leg.innerHTML = h;
       }
       var credito = document.getElementById('hero-credit');
       function acende(f, on) { if (!leg) return; var e = leg.querySelector('[data-f="' + f + '"]'); if (e) e.classList.toggle('on', on); }
@@ -844,13 +863,13 @@ document.addEventListener('DOMContentLoaded', () => {
       var movel = false;
       function posCamera(t) {
         var k = reduz ? 1 : suave((t - TEMPO.camera[0]) / TEMPO.camera[1]);
-        var P = movel ? CAMM : CAM;
-        var th = P.th - 0.5 * (1 - k) + (reduz ? 0 : 0.07 * Math.sin(Math.max(0, t - TEMPO.camera[1]) * 0.05));
-        var ph = Math.min(1.45, P.ph + 0.4 * (1 - k));
-        var R = P.R + 120 * (1 - k);
+        var P = movel ? CAMM : CAM, A = P.ini, B = P.fim;
+        var th = A.th + (B.th - A.th) * k + (reduz ? 0 : 0.05 * Math.sin(Math.max(0, t - TEMPO.camera[0] - TEMPO.camera[1]) * 0.05));
+        var ph = Math.min(1.45, A.ph + (B.ph - A.ph) * k);
+        var R = (A.R + (B.R - A.R) * k) * ESC;
         return new THREE.Vector3(R * Math.cos(ph) * Math.sin(th), R * Math.sin(ph), R * Math.cos(ph) * Math.cos(th));
       }
-      var alvo = new THREE.Vector3(+(Q.get('ax') || 0), 4, +(Q.get('az') || 0));
+      var alvo = new THREE.Vector3(+(Q.get('ax') || 0) * ESC, 4 * ESC, +(Q.get('az') || 0) * ESC);
 
       function tamanho() {
         var w = canvas.clientWidth, h = canvas.clientHeight;
@@ -859,7 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
         camera.aspect = w / h;
         movel = w <= 900;
         if (!movel) {                                    /* texto à esquerda, terreno à direita */
-          var desloc = +(Q.get('dx') || 0.12);
+          var desloc = +(Q.get('dx') || 0.2);
           camera.setViewOffset(w * (1 + 2 * desloc), h, 0, 0, w, h);
         } else {                                         /* celular: bloco próprio, terreno centralizado */
           camera.clearViewOffset();
@@ -879,21 +898,25 @@ document.addEventListener('DOMContentLoaded', () => {
         U.uRevela.value = reduz ? 1 : fase(t, TEMPO.revela[0], TEMPO.revela[1]);
 
         var pl = reduz ? 1 : fase(t, TEMPO.limite[0], TEMPO.limite[1]);
-        desenha(limA, pl); desenha(limB, pl); acende('limite', pl > 0.05);
+        limites.forEach(function (l) { desenha(l, pl); }); acende('limite', pl > 0.05);
 
         var nC = cotas.length, passo = TEMPO.curvas[1] / Math.max(1, nC);
         gCurvas.forEach(function (l) {
           var p = reduz ? 1 : fase(t, TEMPO.curvas[0] + l.userData.ordem * passo, TEMPO.curvaUma);
-          l.visible = p > 0; l.material.opacity = l.userData.opac * p; l.position.y = (1 - p) * 7;
+          l.visible = p > 0; l.material.opacity = l.userData.opac * p; l.position.y = (1 - p) * 7 * ESC;
         });
         acende('curvas', reduz || t > TEMPO.curvas[0] + 0.3);
 
+        var pe = reduz ? 1 : fase(t, TEMPO.estrada[0], TEMPO.estrada[1]);
+        bordasEst.forEach(function (l) { desenha(l, pe); });
+        if (fEst) fEst.uniforms.uProg.value = pe * 1.06; acende('estrada', pe > 0.05);
+
         var pr = reduz ? 1 : fase(t, TEMPO.rio[0], TEMPO.rio[1]);
         margens.forEach(function (l) { desenha(l, pr); });
-        fRio.uniforms.uProg.value = pr * 1.06; acende('rio', pr > 0.05);
+        if (fRio) fRio.uniforms.uProg.value = pr * 1.06; acende('rio', pr > 0.05);
 
         var pa = reduz ? 1 : fase(t, TEMPO.app[0], TEMPO.app[1]);
-        fApp.uniforms.uProg.value = pa;
+        if (fApp) fApp.uniforms.uProg.value = pa;
         var pb = reduz ? 1 : fase(t, TEMPO.appBorda[0], TEMPO.appBorda[1]);
         bordasApp.forEach(function (l) { desenha(l, 1); l.material.opacity = l.userData.opac * pb; l.visible = pb > 0; });
         acende('app', pa > 0.05);

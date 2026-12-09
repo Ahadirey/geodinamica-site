@@ -1,0 +1,27 @@
+{
+ "limite": {
+  "area_m2": 544433.8,
+  "perimetro_m": 2865.8,
+  "glebas": 1
+ },
+ "curvas": {
+  "intervalo_m": 5.0,
+  "mestra_m": 25.0,
+  "cota_min": 1035.0,
+  "cota_max": 1145.0
+ },
+ "rio": {
+  "comprimento_m": 342.4,
+  "largura_media_m": null,
+  "linhas": 7
+ },
+ "app": {
+  "largura_m": 30.0,
+  "area_total_m2": 138717.0,
+  "area_no_terreno_m2": 96571.9
+ },
+ "area_util_m2": 447862.0,
+ "estrada": {
+  "area_m2": 4627.3
+ }
+}
