@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>
+  /* Gaussian Splatting é pesado demais para celular/tablet: lá o portfólio mostra só os modelos GLB */
+  if (window.matchMedia('(max-width: 900px), (hover: none) and (pointer: coarse)').matches) location.replace('modelos.html');
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Geodinâmica – Gaussian Splatting</title>

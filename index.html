@@ -68,24 +68,6 @@
   .nav-cta { font-size: 0.78rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #ffffff; background: var(--verde); padding: 0.5rem 1.2rem; border-radius: 2px; text-decoration: none; transition: background 0.2s; }
   .nav-cta:hover { background: #67C187; }
 
-  /* HERO */
-  .hero {
-    min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
-    align-items: center; padding: 0 3rem; position: relative; overflow: hidden;
-    gap: 2rem;
-  }
-  .hero::before {
-    content: ''; position: absolute; inset: 0;
-    background:
-      radial-gradient(ellipse 60% 80% at 70% 50%, rgba(0,88,73,0.08) 0%, transparent 70%),
-      radial-gradient(ellipse 40% 60% at 20% 80%, rgba(239,159,39,0.04) 0%, transparent 60%);
-    pointer-events: none;
-  }
-  .hero-grid-overlay {
-    position: absolute; inset: 0;
-    background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
-    background-size: 60px 60px; pointer-events: none;
-  }
   .hero-content { position: relative; z-index: 1; padding-top: 6rem; }
   .hero-tag {
     display: inline-flex; align-items: center; gap: 0.5rem;
@@ -107,187 +89,77 @@
   .btn-ghost:hover svg { transform: translateX(3px); }
   .hero-cta-mobile { display: none; }  /* só aparece no mobile */
 
-  /* ─── PHONE MOCKUP (25% maior) ─────────────────────────── */
-  .hero-phone-wrap {
-    position: relative; z-index: 1;
-    padding-top: 6rem;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 2.8rem;
+  /* ─── HERO COM TERRENO DE FUNDO ───────────────────────
+     O modelo 3D ocupa a tela inteira atrás do texto; o texto fica
+     à esquerda e o terreno é enquadrado à direita. */
+  .hero {
+    min-height: 100vh; position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 0.92fr 1.08fr; align-items: center;
+    padding: 0 3rem; gap: 2rem;
   }
+  .hero::before { content: none; }
+  /* quadriculado "cartográfico" no fundo, atrás do terreno (o canvas é transparente) */
+  .hero-grid-overlay {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  #hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+  /* véus: leitura do texto (direita), nav (topo) e passagem suave para a próxima seção (base) */
+  .hero-veil {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      linear-gradient(270deg, rgba(34,40,37,0) 45%, rgba(34,40,37,0.55) 68%, rgba(34,40,37,0.85) 100%),
+      linear-gradient(180deg, rgba(34,40,37,0.55) 0%, rgba(34,40,37,0) 18%, rgba(34,40,37,0) 78%, rgba(34,40,37,1) 100%);
+  }
+  .hero-content { grid-column: 1; position: relative; z-index: 1; padding-top: 6rem; max-width: 560px; }
+  .hero-sub { color: rgba(255,255,255,0.7); }
+  .hero h1 em { color: var(--verde-brilho); }
 
-  .phone-outer {
-    position: relative;
+  /* legenda das camadas: cada item acende quando a camada aparece */
+  .hero-legend {
+    position: absolute; right: 3rem; bottom: 2.6rem; z-index: 1;
+    display: flex; flex-direction: column; gap: 0.45rem; pointer-events: none;
   }
+  .hl-item {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-size: 0.72rem; font-weight: 400; letter-spacing: 0.06em; color: rgba(255,255,255,0.72);
+    opacity: 0; transform: translateY(6px); transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .hl-item.on { opacity: 1; transform: translateY(0); }
+  .hl-item b { font-weight: 500; color: #fff; }
+  .hl-sw { width: 22px; height: 10px; border-radius: 2px; flex: none; }
+  .hl-sw.lim { border: 2px solid #EF9F27; }
+  .hl-sw.cur { height: 0; border-top: 1.5px solid rgba(255,255,255,0.85); }
+  .hl-sw.rio { background: rgba(110,185,240,0.45); border: 1.5px solid #8FD0FF; }
+  .hl-sw.app { background: rgba(103,193,135,0.3); border: 1.5px solid #67C187; }
+  .hero-credit {
+    position: absolute; left: 3rem; bottom: 2.6rem; z-index: 1; pointer-events: none;
+    font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.35);
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  .hero-credit.on { opacity: 1; }
 
-  /* subtle glow under the phone */
-  .phone-glow {
-    position: absolute;
-    bottom: -25px; left: 50%; transform: translateX(-50%);
-    width: 325px; height: 100px;
-    background: radial-gradient(ellipse, rgba(0,88,73,0.25) 0%, transparent 70%);
-    pointer-events: none; filter: blur(4px);
+  /* Gaussian Splatting só no computador */
+  @media (max-width: 900px), (hover: none) and (pointer: coarse) {
+    .so-desktop { display: none !important; }
   }
+  .teaser-link { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; }
+  .teaser-link small { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: #3FBF8F; }
 
-  .phone-frame {
-    width: 306px; height: 625px;
-    background: linear-gradient(160deg, #2c2c2c 0%, #1a1a1a 100%);
-    border-radius: 55px;
-    border: 1.5px solid rgba(255,255,255,0.13);
-    box-shadow:
-      0 0 0 1px rgba(0,0,0,0.75),
-      0 35px 75px rgba(0,0,0,0.5),
-      inset 0 1px 0 rgba(255,255,255,0.07),
-      inset 0 -1px 0 rgba(0,0,0,0.4);
-    position: relative;
-    transform: perspective(1200px) rotateY(-9deg) rotateX(2deg);
-    transition: transform 0.5s cubic-bezier(0.25,0.8,0.25,1);
-  }
-  .phone-frame:hover {
-    transform: perspective(1200px) rotateY(-4deg) rotateX(1deg);
-  }
-
-  /* power button */
-  .phone-frame::after {
-    content: '';
-    position: absolute; right: -3px; top: 175px;
-    width: 3px; height: 60px;
-    background: linear-gradient(to bottom, rgba(255,255,255,0.12), rgba(255,255,255,0.06));
-    border-radius: 0 3px 3px 0;
-  }
-
-  /* volume buttons */
-  .phone-vol {
-    position: absolute; left: -3px;
-    display: flex; flex-direction: column; gap: 12px;
-    top: 138px;
-  }
-  .phone-vol span {
-    display: block; width: 3px; height: 35px;
-    background: linear-gradient(to bottom, rgba(255,255,255,0.12), rgba(255,255,255,0.06));
-    border-radius: 3px 0 0 3px;
-  }
-
-  .phone-screen {
-    position: absolute;
-    top: 11px; left: 9px; right: 9px; bottom: 11px;
-    background: #0b1812;
-    border-radius: 45px;
-    overflow: hidden;
-    display: flex; flex-direction: column;
-  }
-
-  /* status bar */
-  .phone-status {
-    padding: 16px 22px 5px;
-    display: flex; justify-content: space-between; align-items: center;
-    flex-shrink: 0; position: relative; z-index: 5;
-  }
-  .phone-notch {
-    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-    width: 110px; height: 31px;
-    background: #1a1a1a;
-    border-radius: 0 0 16px 16px;
-    z-index: 10;
-  }
-  .phone-time {
-    font-size: 13px; font-weight: 700;
-    color: rgba(255,255,255,0.85);
-    font-family: -apple-system, 'DM Sans', sans-serif;
-    letter-spacing: 0.02em;
-  }
-  .phone-icons { display: flex; align-items: center; gap: 5px; }
-
-  /* 3D viewer area */
-  .phone-3d {
-    flex: 1; position: relative; overflow: hidden;
-  }
-  #phone-canvas {
-    width: 100% !important; height: 100% !important;
-    display: block; touch-action: none;
-    cursor: grab;
-    user-select: none; -webkit-user-select: none;
-    -webkit-user-drag: none;
-  }
-  #phone-canvas:active { cursor: grabbing; }
-
-  /* loading overlay */
-  .phone-loader {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    background: rgba(11,24,18,0.97);
-    z-index: 20; gap: 12px;
-    transition: opacity 0.6s ease;
-  }
-  .phone-loader.hidden { opacity: 0; pointer-events: none; }
-  .phone-spinner {
-    width: 32px; height: 32px;
-    border: 2px solid rgba(0,88,73,0.2);
-    border-top-color: #67C187;
-    border-radius: 50%;
-    animation: phoneSpin 0.85s linear infinite;
-  }
-  @keyframes phoneSpin { to { transform: rotate(360deg); } }
-  .phone-loader-txt {
-    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: rgba(255,255,255,0.32); font-family: 'DM Sans', sans-serif;
-  }
-  .phone-loader-bar {
-    width: 110px; height: 2px; border-radius: 2px;
-    background: rgba(255,255,255,0.08); overflow: hidden;
-  }
-  .phone-loader-bar i {
-    display: block; height: 100%; width: 0%;
-    background: #67C187; transition: width 0.25s ease;
-  }
-
-  /* bottom bar overlay inside screen */
-  .phone-overlay-bottom {
-    position: absolute; bottom: 0; left: 0; right: 0;
-    background: linear-gradient(to top, rgba(5,14,10,0.88) 0%, transparent 100%);
-    padding: 12px 16px 10px;
-    display: flex; justify-content: space-between; align-items: flex-end;
-    z-index: 5; pointer-events: none;
-  }
-  .phone-model-lbl { font-size: 10.5px; font-weight: 300; color: rgba(255,255,255,0.5); font-family: 'DM Sans', sans-serif; line-height: 1.5; }
-  .phone-model-lbl small { display: block; font-size: 8.5px; color: rgba(255,165,60,0.85); letter-spacing: 0.08em; text-transform: uppercase; }
-  .phone-3d-badge {
-    font-size: 9px; font-weight: 500; letter-spacing: 0.1em;
-    text-transform: uppercase; color: #67C187;
-    background: rgba(0,88,73,0.3);
-    border: 1px solid rgba(103,193,135,0.3);
-    padding: 3px 7px; border-radius: 2px;
-  }
-
-  /* home indicator */
-  .phone-home {
-    padding: 9px 0 6px;
-    display: flex; justify-content: center; flex-shrink: 0;
-  }
-  .phone-home::after {
-    content: '';
-    width: 115px; height: 4.5px;
-    background: rgba(255,255,255,0.2);
-    border-radius: 3px;
-  }
-
-  /* TAGLINE abaixo do celular */
-  .phone-caption {
-    text-align: center;
-    position: relative; z-index: 2;
-  }
-  .phone-caption-big {
-    font-family: 'Syne', sans-serif; font-weight: 800;
-    font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.01em;
-    color: var(--branco);
-  }
-  .phone-caption-big em { color: var(--verde); font-style: normal; }
-  .phone-caption-sub {
-    font-size: 0.76rem; font-weight: 300;
-    color: rgba(255,255,255,0.3);
-    margin-top: 0.45rem;
-    letter-spacing: 0.05em;
+  /* CELULAR: o terreno sai do fundo e vira um bloco entre o texto e os botões */
+  @media (max-width: 900px) {
+    .hero { display: flex; flex-direction: column; align-items: stretch; min-height: auto; padding: 5.5rem 1.5rem 2.5rem; gap: 0; }
+    .hero-content { display: contents; }
+    .hero-tag { order: 1; align-self: flex-start; margin-bottom: 1.4rem; }
+    .hero h1 { order: 2; margin-bottom: 0.9rem; }
+    .hero-sub { order: 3; margin-bottom: 0.4rem; }
+    #hero-canvas { order: 4; position: relative; inset: auto; width: calc(100% + 3rem); margin: 0 -1.5rem; height: 54vh; min-height: 320px; }
+    .hero-veil { display: none; }
+    .hero-legend { order: 5; position: static; gap: 0.4rem; margin: 0.6rem 0 1.8rem; }
+    .hl-item { font-size: 0.66rem; letter-spacing: 0.03em; }
+    .hero-actions { order: 6; }
+    .hero-credit { display: none; }
   }
 
   /* ─── SERVIÇOS ─────────────────────────────────────────── */
@@ -373,7 +245,6 @@
 
   @media (max-width: 1200px) {
     .services-grid { grid-template-columns: repeat(2, 1fr); }
-    .phone-frame { width: 270px; height: 551px; }
   }
   @media (max-width: 900px) {
     nav { padding: 1rem 1.5rem; }
@@ -391,8 +262,6 @@
       padding: 0.9rem 2rem; border-radius: 2px;
     }
     .btn-ghost svg { display: none; }
-    .hero { grid-template-columns: 1fr; padding: 0 1.5rem; }
-    .hero-phone-wrap { display: none; }
     .hero h1 { font-size: clamp(1.9rem, 8vw, 2.8rem); }
     .hero-sub { font-size: 0.9rem; }
     .section, .modelos-section, .contato-section, .sobre-section { padding: 4rem 1.5rem; }
@@ -421,8 +290,10 @@
 <!-- HERO -->
 <section class="hero" id="inicio">
   <div class="hero-grid-overlay"></div>
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-veil"></div>
 
-  <!-- LEFT: conteúdo existente -->
+  <!-- texto (coluna da esquerda) -->
   <div class="hero-content">
     <div class="hero-tag">Serra Catarinense · Urubici · SC</div>
     <h1><em>Mapeando</em><br>Soluções</h1>
@@ -439,62 +310,8 @@
     </div>
   </div>
 
-  <!-- RIGHT: Phone mockup com 3D viewer -->
-  <div class="hero-phone-wrap">
-    <div class="phone-outer">
-      <div class="phone-glow"></div>
-      <div class="phone-frame" id="phone-frame">
-        <div class="phone-vol"><span></span><span></span></div>
-        <div class="phone-screen">
-          <div class="phone-notch"></div>
-
-          <!-- Status bar -->
-          <div class="phone-status">
-            <span class="phone-time">9:41</span>
-            <div class="phone-icons">
-              <!-- Signal bars -->
-              <svg width="16" height="11" viewBox="0 0 13 9" fill="rgba(255,255,255,0.75)">
-                <rect x="0" y="5.5" width="2.2" height="3.5" rx="0.4"/>
-                <rect x="3.2" y="3.5" width="2.2" height="5.5" rx="0.4"/>
-                <rect x="6.4" y="1.5" width="2.2" height="7.5" rx="0.4"/>
-                <rect x="9.6" y="0" width="2.2" height="9" rx="0.4"/>
-              </svg>
-              <!-- Battery -->
-              <svg width="24" height="11" viewBox="0 0 19 9" fill="none">
-                <rect x="0.4" y="0.8" width="14" height="7.4" rx="1.8" stroke="rgba(255,255,255,0.65)" stroke-width="0.9"/>
-                <rect x="1.8" y="2.2" width="8.5" height="4.6" rx="0.8" fill="rgba(255,255,255,0.72)"/>
-                <path d="M15.5 3v3" stroke="rgba(255,255,255,0.55)" stroke-width="1.4" stroke-linecap="round"/>
-                <path d="M17 3.8v1.4" stroke="rgba(255,255,255,0.55)" stroke-width="1.4" stroke-linecap="round"/>
-              </svg>
-            </div>
-          </div>
-
-          <!-- 3D viewer -->
-          <div class="phone-3d" id="phone-3d-area">
-            <canvas id="phone-canvas"></canvas>
-            <div class="phone-loader" id="phone-loader">
-              <div class="phone-spinner"></div>
-              <div class="phone-loader-txt" id="phone-loader-txt">Carregando modelo</div>
-              <div class="phone-loader-bar"><i id="phone-loader-fill"></i></div>
-            </div>
-            <div class="phone-overlay-bottom">
-              <span class="phone-model-lbl">Imóvel Rural<small>Curvas de nível 5 m</small></span>
-              <span class="phone-3d-badge">3D ao vivo</span>
-            </div>
-          </div>
-
-          <div class="phone-home"></div>
-        </div><!-- phone-screen -->
-      </div><!-- phone-frame -->
-    </div><!-- phone-outer -->
-
-    <!-- Tagline -->
-    <div class="phone-caption">
-      <div class="phone-caption-big">Seu terreno,<br><em>na sua mão</em></div>
-      <div class="phone-caption-sub">Modelos 3D interativos · Curvas de nível reais · Funciona no celular</div>
-    </div>
-  </div><!-- hero-phone-wrap -->
-
+  <div class="hero-legend" id="hero-legend" aria-hidden="true"></div>
+  <div class="hero-credit" id="hero-credit">Levantamento real · drone + GNSS · Geodinâmica</div>
 </section>
 
 <!-- SERVIÇOS -->
@@ -583,7 +400,7 @@
       </div>
       <div class="service-title">Viabilidade de Terrenos</div>
       <ul class="service-items">
-        <li>Viabilidade técnica antes da compra</li>
+        <li>Avaliação técnica antes da compra</li>
         <li>Restrições ambientais: APP, rios e vegetação</li>
         <li>Conferência de matrícula e divisas</li>
         <li>Potencial de construção e parcelamento</li>
@@ -596,15 +413,18 @@
 <!-- MODELOS 3D TEASER -->
 <section style="padding:5rem 3rem;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;">
   <div>
-    <div style="font-size:0.68rem;font-weight:500;letter-spacing:0.15em;text-transform:uppercase;color:#3FBF8F;margin-bottom:0.75rem;">Portfólio</div>
-    <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:clamp(1.6rem,2.5vw,2.2rem);letter-spacing:-0.02em;margin-bottom:0.75rem;">Modelos 3D interativos</h2>
-    <p style="font-size:0.95rem;font-weight:300;color:rgba(255,255,255,0.45);max-width:480px;line-height:1.7;">Visualize os levantamentos em três dimensões diretamente no navegador — sem instalar nada. Rotação, zoom e navegação livre pelo modelo.</p>
+    <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:clamp(1.6rem,2.5vw,2.2rem);letter-spacing:-0.02em;margin-bottom:0.5rem;">Seu terreno, <em style="font-style:normal;color:#3FBF8F;">na sua mão</em></h2>
+    <div style="font-size:0.78rem;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:0.75rem;">Modelos 3D interativos</div>
+    <p style="font-size:0.95rem;font-weight:300;color:rgba(255,255,255,0.45);max-width:480px;line-height:1.7;">Visualize os levantamentos em três dimensões diretamente no navegador — sem instalar nada. Rotação, zoom e navegação livre pelo modelo, no computador ou no celular.</p>
   </div>
-  <a href="modelos.html" style="font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#fff;background:#005849;border:none;padding:1rem 2rem;border-radius:2px;text-decoration:none;white-space:nowrap;transition:background 0.2s;" onmouseover="this.style.background='#67C187'" onmouseout="this.style.background='#005849'">Ver modelos 3D →</a>
+  <div class="teaser-link">
+    <small>Ver portfólio</small>
+    <a href="modelos.html" style="font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#fff;background:#005849;border:none;padding:1rem 2rem;border-radius:2px;text-decoration:none;white-space:nowrap;transition:background 0.2s;" onmouseover="this.style.background='#67C187'" onmouseout="this.style.background='#005849'">Modelos 3D →</a>
+  </div>
 </section>
 
-<!-- GAUSSIAN SPLATTING TEASER -->
-<section style="padding:5rem 3rem;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;">
+<!-- GAUSSIAN SPLATTING TEASER (só no computador) -->
+<section class="so-desktop" style="padding:5rem 3rem;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;">
   <div>
     <div style="font-size:0.68rem;font-weight:500;letter-spacing:0.15em;text-transform:uppercase;color:#3FBF8F;margin-bottom:0.75rem;">Portfólio · Nova Tecnologia</div>
     <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:clamp(1.6rem,2.5vw,2.2rem);letter-spacing:-0.02em;margin-bottom:0.75rem;">Gaussian Splatting</h2>
@@ -772,318 +592,282 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-/* ─── PHONE 3D VIEWER ───────────────────────────────────────────
-   Modelo: rpab_web.glb  (simplificado via gltf-transform/meshoptimizer,
-   1,13M → 564k tris — exportado do Metashape em UTM SIRGAS2000 22S,
-   shift E=643000 N=6909000 A=1000 (conferido no diálogo de export);
-   X = E−shiftE, Z = shiftN − N — Y é o local do próprio GLB, não cota
-   crua (shift de altitude A=1000 já embutido no export))
-   Curvas: curvas_rpab3d.json (curvas_rpab.geojson → RDP 0,10 m +
-   densify 4 m + drape por interpolação baricêntrica real (ponto-em-
-   -triângulo) na malha de CHÃO rpab_ground.glb — não no rpab_2.glb
-   visível, que inclui árvores/vegetação; usar o modelo com árvores
-   pro drape faz a curva "flutuar" no topo da copa em vez de grudar
-   no terreno. offset +0,35 m; shift E/N igual ao do modelo visível
-   (mesma origem Metashape, conferido por correlação 0,995); pontos
-   fora da área do modelo VISÍVEL (rpab_web.glb) descartados mesmo
-   que o chão os cubra, pra curva não flutuar além da malha renderizada)
+/* ─── HERO 3D DE FUNDO ────────────────────────────────────
+   Terreno real levantado pela Geodinâmica. O que se vê é o modelo
+   completo (terreno.glb, com casas e árvores). Os vetores (limite,
+   curvas, rio, APP) vêm do pacote da cena (exportar_cena.py) já
+   assentados no CHÃO (ground.glb, usado só na geração — não vai para
+   o site) e são desenhados POR CIMA do modelo, sem subir nas árvores.
+   Sequência:
+     1. o modelo se revela enquanto a câmera desce
+     2. o limite se desenha a partir de um vértice, pelos dois lados,
+        até se encontrar do outro lado
+     3. as curvas de nível caem uma a uma, da mais alta para a mais baixa
+     4. o rio: margens desenhadas no sentido da correnteza + faixa azul
+     5. a APP cresce a partir das margens até a largura legal
+   Tempos em TEMPO (segundos). Cores em COR. prefers-reduced-motion →
+   quadro final parado. ?t=12 na URL congela no segundo 12 (conferência).
 ─────────────────────────────────────────────────────────────────── */
 (function () {
-  var area = document.getElementById('phone-3d-area');
-  if (!area) return;
-  /* Não inicializa se o mockup estiver oculto (mobile) */
-  if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) return;
+  var canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
 
-  var MODEL_URL  = 'rpab_web.glb';
-  var CURVAS_URL = 'curvas_rpab3d.json';
-
-  var t3 = document.createElement('script');
-  t3.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  t3.onload = function () {
-    var gl = document.createElement('script');
-    gl.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
-    gl.onload = boot;
-    document.head.appendChild(gl);
+  var CENA = 'cenas/terreno-rio/';          /* pasta do pacote */
+  var TEMPO = {                                       /* início, duração (s) */
+    revela: [0.0, 4.5], camera: [0.0, 7.0],
+    limite: [4.2, 3.0],
+    curvas: [7.0, 4.6],  curvaUma: 1.3,
+    rio:    [11.4, 3.0],
+    app:    [14.2, 3.2], appBorda: [16.6, 1.6]
   };
-  document.head.appendChild(t3);
+  var COR = {
+    fundo: 0x222825,
+    limite: 0xEF9F27,                                 /* laranja Geodinâmica */
+    curva: 0xffffff, mestra: 0xfff4e6,
+    margem: 0x8FD0FF, rioFaixa: 0x6EBAF0,             /* azul claro */
+    app: 0x67C187, appFaixa: 0x67C187                 /* verde-vivo */
+  };
+  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function boot() {
-    var canvas = document.getElementById('phone-canvas');
-    if (!canvas) return;
-    (function tryInit() {
-      var W = area.clientWidth, H = area.clientHeight;
-      if (!W || !H) { setTimeout(tryInit, 80); return; }
-      init(W, H, canvas);
-    })();
+  var TB = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
+  function carrega(src) {
+    return new Promise(function (ok, erro) {
+      var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro;
+      document.head.appendChild(s);
+    });
   }
+  carrega('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
+    .then(function () { return carrega(TB + 'lines/LineSegmentsGeometry.js'); })
+    .then(function () { return carrega(TB + 'lines/LineGeometry.js'); })
+    .then(function () { return carrega(TB + 'lines/LineMaterial.js'); })
+    .then(function () { return carrega(TB + 'lines/LineSegments2.js'); })
+    .then(function () { return carrega(TB + 'lines/Line2.js'); })
+    .then(function () { return carrega(TB + 'loaders/GLTFLoader.js'); })
+    .then(function () { return carrega(TB + 'libs/meshopt_decoder.js'); })
+    .then(inicia)
+    .catch(function (e) { console.log('[hero3d] não carregou:', e); });
 
-  function init(W, H, canvas) {
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-    renderer.setSize(W, H);
+  function suave(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+  function fase(t, ini, dur) { return suave((t - ini) / dur); }
+
+  function inicia() {
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setClearColor(COR.fundo, 0);            /* transparente: o quadriculado do fundo aparece */
     renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.NoToneMapping;
-
+    function lin(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
     var scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1812);
+    scene.fog = new THREE.Fog(lin(COR.fundo), 380, 760);
+    var camera = new THREE.PerspectiveCamera(34, 1, 1, 3000);
+    var root = new THREE.Group(); scene.add(root);
+    var mats = [];                                    /* LineMaterials (resolução) */
 
-    var camera = new THREE.PerspectiveCamera(45, W / H, 0.01, 500);
+    Promise.all([
+      fetch(CENA + 'camadas.json').then(function (r) { return r.json(); }),
+      fetch(CENA + 'dados.json').then(function (r) { return r.json(); }),
+      new Promise(function (ok, erro) {
+        var l = new THREE.GLTFLoader();
+        if (window.MeshoptDecoder) l.setMeshoptDecoder(window.MeshoptDecoder);
+        l.load(CENA + 'terreno.glb', ok, undefined, erro);
+      })
+    ]).then(function (r) { monta(r[0], r[1], r[2]); })
+      .catch(function (e) { console.log('[hero3d] cena indisponível:', e); });
 
-    /* Grupo raiz: modelo + curvas compartilham o mesmo espaço local */
-    var root = new THREE.Group();
-    scene.add(root);
+    function monta(C, D, gltf) {
+      var bb = C.bbox;
+      var Q = new URLSearchParams(location.search);   /* ajuste fino pela URL (só para testes) */
+      var CAM = { th: +(Q.get('th') || 2.35), ph: +(Q.get('ph') || 0.48), R: +(Q.get('R') || 440) };
+      var CAMM = { th: +(Q.get('mth') || 0), ph: +(Q.get('mph') || 0.8), R: +(Q.get('mR') || 470) };   /* celular (retrato) */
+      var cx = (bb.xmin + bb.xmax) / 2, cz = (bb.zmin + bb.zmax) / 2;
+      var yb = bb.ymin;
+      root.position.set(-cx, -yb, -cz);
+      var raioMax = Math.hypot(bb.xmax - bb.xmin, bb.zmax - bb.zmin) / 2 + 30;
 
-    /* ── Estado da câmera ── */
-    var theta = -0.5, phi = 1.0, radius = 5;
-    var baseRadius = 5;
-    var target = new THREE.Vector3(0, 0, 0);
-    var autoRotate = true, autoTimer = null;
-    var isDragging = false, prevM = { x: 0, y: 0 };
-    var lastTouchDist = 0, modelReady = false;
-    var velTheta = 0, velPhi = 0;            /* inércia */
-    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var inView = true;
+      /* ── modelo visível: só a revelação no shader ── */
+      var U = {
+        uOff: { value: new THREE.Vector3(cx, yb, cz) }, uCentro: { value: new THREE.Vector2(cx, cz) },
+        uRaio: { value: raioMax }, uRevela: { value: 0 }, uFundo: { value: lin(COR.fundo) }
+      };
+      gltf.scene.traverse(function (o) {
+        if (!o.isMesh) return;
+        var m = new THREE.MeshBasicMaterial({ map: o.material.map, fog: true });
+        m.onBeforeCompile = function (sh) {
+          Object.assign(sh.uniforms, U);
+          sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
+            .replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform vec3 uOff, uFundo; uniform vec2 uCentro; uniform float uRaio, uRevela;')
+            .replace('#include <map_fragment>', [
+              '#include <map_fragment>',
+              'vec3 L = vW + uOff;',
+              'diffuseColor.rgb *= 0.88;',
+              /* revelação: o modelo surge do centro para fora, com uma borda verde */
+              'float d = length(L.xz - uCentro); float rv = uRevela * uRaio * 1.15;',
+              'float vis = 1.0 - smoothstep(rv - 28.0, rv, d);',
+              'if (vis < 0.003) discard;',
+              'float borda = smoothstep(rv - 28.0, rv - 6.0, d) * (1.0 - smoothstep(rv - 6.0, rv, d)) * (1.0 - smoothstep(0.85, 1.0, uRevela));',
+              'diffuseColor.rgb = mix(uFundo, diffuseColor.rgb, vis) + vec3(0.25, 0.75, 0.56) * borda * 0.45;'
+            ].join('\n'));
+        };
+        o.material = m;
+      });
+      root.add(gltf.scene);
 
-    function updateCam() {
-      var sp = Math.sin(phi);
-      camera.position.set(
-        target.x + radius * sp * Math.sin(theta),
-        target.y + radius * Math.cos(phi),
-        target.z + radius * sp * Math.cos(theta)
-      );
-      camera.lookAt(target);
-    }
-    updateCam();
-
-    function clampPhi(p) { return Math.max(0.12, Math.min(1.5, p)); }
-    function clampRadius(r) { return Math.max(baseRadius * 0.3, Math.min(baseRadius * 2.4, r)); }
-
-    function pauseAuto() {
-      autoRotate = false;
-      clearTimeout(autoTimer);
-    }
-    function resumeAuto() {
-      clearTimeout(autoTimer);
-      autoTimer = setTimeout(function () { autoRotate = true; }, 2000);
-    }
-
-    /* ── Mouse ── */
-    function endDrag() {
-      if (!isDragging) return;
-      isDragging = false; resumeAuto();
-    }
-    canvas.addEventListener('mousedown', function (e) {
-      e.preventDefault();           /* impede seleção/drag nativo do navegador */
-      isDragging = true; pauseAuto();
-      velTheta = 0; velPhi = 0;
-      prevM = { x: e.clientX, y: e.clientY };
-      e.stopPropagation();
-    });
-    /* drag nativo (cursor de "proibido") engole o mouseup e deixa o
-       modelo preso ao mouse — bloqueia na origem */
-    canvas.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    window.addEventListener('mousemove', function (e) {
-      if (!isDragging) return;
-      /* rede de segurança: se o mouseup se perdeu (drag nativo, alt-tab,
-         soltou fora da janela), nenhum botão está mais pressionado */
-      if (e.buttons === 0) { endDrag(); return; }
-      var dT = -(e.clientX - prevM.x) * 0.005;
-      var dP = -(e.clientY - prevM.y) * 0.005;
-      theta += dT; phi = clampPhi(phi + dP);
-      velTheta = dT; velPhi = dP;
-      prevM = { x: e.clientX, y: e.clientY };
-    });
-    window.addEventListener('mouseup', endDrag);
-    window.addEventListener('blur', endDrag);
-    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    canvas.addEventListener('wheel', function (e) {
-      e.preventDefault();
-      pauseAuto(); resumeAuto();
-      radius = clampRadius(radius + e.deltaY * 0.0016 * baseRadius);
-    }, { passive: false });
-
-    /* ── Touch ── */
-    canvas.addEventListener('touchstart', function (e) {
-      e.preventDefault();
-      pauseAuto();
-      velTheta = 0; velPhi = 0;
-      if (e.touches.length === 1) {
-        isDragging = true;
-        prevM = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-      if (e.touches.length === 2) {
-        isDragging = false;
-        lastTouchDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', function (e) {
-      e.preventDefault();
-      if (e.touches.length === 1 && isDragging) {
-        var dT = -(e.touches[0].clientX - prevM.x) * 0.007;
-        var dP = -(e.touches[0].clientY - prevM.y) * 0.007;
-        theta += dT; phi = clampPhi(phi + dP);
-        velTheta = dT; velPhi = dP;
-        prevM = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-      if (e.touches.length === 2) {
-        var d = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        radius = clampRadius(radius - (d - lastTouchDist) * 0.008 * baseRadius * 0.2);
-        lastTouchDist = d;
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', function () {
-      isDragging = false; resumeAuto();
-    });
-
-    /* Pausa a renderização quando fora da tela (economiza GPU) */
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        inView = entries[0].isIntersecting;
-      }, { threshold: 0 }).observe(area);
-    }
-
-    /* ── Loop (delta-time → velocidade independente de FPS) ── */
-    var clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      var dt = Math.min(clock.getDelta(), 0.05);
-      if (!inView) return;
-      if (modelReady) {
-        if (autoRotate && !isDragging) {
-          theta += 0.16 * dt;   /* rad/s — suave e constante */
-        }
-        /* inércia após soltar o arrasto */
-        if (!isDragging && (Math.abs(velTheta) > 0.0004 || Math.abs(velPhi) > 0.0004)) {
-          theta += velTheta; phi = clampPhi(phi + velPhi);
-          velTheta *= 0.92; velPhi *= 0.92;
-        }
-        updateCam();
-      }
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    /* ── Carrega o modelo ── */
-    var loaderTxt  = document.getElementById('phone-loader-txt');
-    var loaderFill = document.getElementById('phone-loader-fill');
-    var gltfLoader = new THREE.GLTFLoader();
-
-    gltfLoader.load(
-      MODEL_URL,
-      function (gltf) { onModel(gltf); },
-      function (xhr) {
-        if (xhr.lengthComputable && xhr.total > 0) {
-          var pct = Math.round((xhr.loaded / xhr.total) * 100);
-          if (loaderTxt)  loaderTxt.textContent = 'Carregando modelo ' + pct + '%';
-          if (loaderFill) loaderFill.style.width = pct + '%';
-        } else if (loaderTxt) {
-          loaderTxt.textContent = 'Carregando ' + (xhr.loaded / 1048576).toFixed(1) + ' MB';
-        }
-      },
-      function (err) {
-        console.log('[phone3d] erro ao carregar modelo:', err);
-        if (loaderTxt) loaderTxt.textContent = 'Erro ao carregar modelo';
-      }
-    );
-
-    function onModel(gltf) {
-      var model = gltf.scene;
-
-      /* Material básico para preservar a textura "baked" */
-      var maxAniso = renderer.capabilities.getMaxAnisotropy();
-      model.traverse(function (node) {
-        if (!node.isMesh) return;
-        var mats = Array.isArray(node.material) ? node.material : [node.material];
-        mats.forEach(function (mat, idx) {
-          var basic = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-          if (mat.map) {
-            mat.map.encoding = THREE.sRGBEncoding;
-            mat.map.anisotropy = Math.min(maxAniso, 8);
-            mat.map.needsUpdate = true;
-            basic.map = mat.map;
-          }
-          if (Array.isArray(node.material)) { node.material[idx] = basic; }
-          else { node.material = basic; }
+      /* ── preenchimentos (rio, APP): malhas no chão, desenhadas por cima do modelo ── */
+      function preenchimento(P, cor, alfa, modo) {
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
+        var amin = Math.min.apply(null, P.a), amax = Math.max.apply(null, P.a);
+        var a = modo === 'rio' ? P.a.map(function (v) { return (v - amin) / Math.max(1e-6, amax - amin); }) : P.a;
+        g.setAttribute('aVal', new THREE.Float32BufferAttribute(a, 1));
+        g.setIndex(P.idx);
+        var m = new THREE.ShaderMaterial({
+          uniforms: { uCor: { value: lin(cor) }, uAlfa: { value: alfa }, uProg: { value: 0 },
+                      uLarg: { value: D.app ? D.app.largura_m : 30 } },
+          vertexShader: 'attribute float aVal; varying float vA; void main(){ vA = aVal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: modo === 'rio'
+            /* rio: a faixa enche no sentido da correnteza */
+            ? 'uniform vec3 uCor; uniform float uAlfa, uProg; varying float vA; void main(){ float k = 1.0 - smoothstep(uProg - 0.06, uProg, vA * 0.94 + 0.03); if (k < 0.01) discard; gl_FragColor = vec4(uCor, uAlfa * k); }'
+            /* APP: cresce a partir das margens até a largura legal, com uma frente mais clara */
+            : 'uniform vec3 uCor; uniform float uAlfa, uProg, uLarg; varying float vA; void main(){ float alc = uProg * uLarg; float k = 1.0 - smoothstep(alc - 0.8, alc, vA); if (k < 0.01 || uProg <= 0.0) discard; float fr = smoothstep(alc - 3.5, alc - 0.6, vA) * (1.0 - smoothstep(0.92, 1.0, uProg)); gl_FragColor = vec4(uCor + fr * 0.25, (uAlfa + fr * 0.25) * k); }',
+          transparent: true, depthTest: false, depthWrite: false
         });
+        var mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; root.add(mesh);
+        return m;
+      }
+      var fRio = preenchimento(C.preench.rio, COR.rioFaixa, 0.38, 'rio');
+      var fApp = preenchimento(C.preench.app, COR.appFaixa, 0.26, 'app');
+
+      /* ── linhas (Line2: espessura em pixels), sempre por cima do modelo ── */
+      function linha(pts, cor, larg, opac, ordem) {
+        var g = new THREE.LineGeometry();
+        var a = []; for (var i = 0; i < pts.length; i++) a.push(pts[i][0], pts[i][1], pts[i][2]);
+        g.setPositions(a);
+        var m = new THREE.LineMaterial({ color: lin(cor), linewidth: larg, transparent: true, opacity: opac,
+                                         dashed: true, dashSize: 0, gapSize: 1e6, dashScale: 1 });
+        m.depthTest = false; m.depthWrite = false;
+        mats.push(m);
+        var l = new THREE.Line2(g, m); l.computeLineDistances();
+        var comp = 0; for (var j = 1; j < pts.length; j++) comp += Math.hypot(pts[j][0] - pts[j-1][0], pts[j][1] - pts[j-1][1], pts[j][2] - pts[j-1][2]);
+        l.userData = { comp: comp, opac: opac };
+        l.renderOrder = ordem || 10;
+        root.add(l);
+        return l;
+      }
+      /* desenha 0..1 do comprimento (dash progressivo, suave dentro do segmento) */
+      function desenha(l, p) { l.material.dashSize = l.userData.comp * p + (p >= 1 ? 1 : 0); l.visible = p > 0; }
+
+      /* limite: começa no vértice mais próximo da câmera e corre pelos dois lados */
+      var anel = C.limite[0].slice(); if (anel.length > 1) anel.pop();
+      var cam0 = posCamera(0);
+      var ini = 0, best = 1e9;
+      anel.forEach(function (p, i) { var d = Math.hypot(p[0] - cx - cam0.x, p[2] - cz - cam0.z); if (d < best) { best = d; ini = i; } });
+      anel = anel.slice(ini).concat(anel.slice(0, ini)); anel.push(anel[0]);
+      var acum = [0]; for (var i = 1; i < anel.length; i++) acum.push(acum[i-1] + Math.hypot(anel[i][0] - anel[i-1][0], anel[i][2] - anel[i-1][2]));
+      var meio = 0; while (acum[meio] < acum[acum.length - 1] / 2) meio++;
+      var limA = linha(anel.slice(0, meio + 1), COR.limite, 3.2, 1.0, 12);
+      var limB = linha(anel.slice(meio).reverse(), COR.limite, 3.2, 1.0, 12);
+
+      /* curvas: uma por vez, da mais alta para a mais baixa, caindo sobre o terreno */
+      var curvas = C.curvas.slice().sort(function (a, b) { return b.cota - a.cota; });
+      var cotas = []; curvas.forEach(function (c) { if (cotas.indexOf(c.cota) < 0) cotas.push(c.cota); });
+      var gCurvas = curvas.map(function (c) {
+        var l = linha(c.p, c.mestra ? COR.mestra : COR.curva, c.mestra ? 1.8 : 0.9, c.mestra ? 0.8 : 0.36, 8);
+        l.userData.ordem = cotas.indexOf(c.cota); desenha(l, 1); l.visible = false; return l;
       });
 
-      root.add(model);
+      /* rio: margens no sentido da correnteza (o pacote já vem de montante para jusante) */
+      var margens = [];
+      C.rio.margens.forEach(function (partes) { partes.forEach(function (p) { margens.push(linha(p, COR.margem, 2.2, 1.0, 10)); }); });
+      /* APP: borda verde, depois que o preenchimento termina de crescer */
+      var bordasApp = C.app.map(function (p) { return linha(p, COR.app, 2.4, 1.0, 10); });
 
-      /* Centraliza e escala o GRUPO (modelo + curvas juntos) */
-      var box    = new THREE.Box3().setFromObject(model);
-      var center = box.getCenter(new THREE.Vector3());
-      var size   = box.getSize(new THREE.Vector3());
-      var maxDim = Math.max(size.x, size.y, size.z);
-      var s      = 3 / maxDim;
+      /* legenda com os números do levantamento */
+      var fmt = function (v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); };
+      var leg = document.getElementById('hero-legend');
+      if (leg && D) {
+        leg.innerHTML =
+          '<div class="hl-item" data-f="limite"><span class="hl-sw lim"></span><span>Limite do imóvel · <b>' + fmt(D.limite.area_m2 / 10000, 2) + ' ha</b></span></div>' +
+          '<div class="hl-item" data-f="curvas"><span class="hl-sw cur"></span><span>Curvas de nível · <b>' + fmt(D.curvas.intervalo_m, 1) + ' m</b></span></div>' +
+          '<div class="hl-item" data-f="rio"><span class="hl-sw rio"></span><span>Rio · margens levantadas</span></div>' +
+          '<div class="hl-item" data-f="app"><span class="hl-sw app"></span><span>APP · <b>' + fmt(D.app.largura_m, 0) + ' m</b> a partir das margens</span></div>';
+      }
+      var credito = document.getElementById('hero-credit');
+      function acende(f, on) { if (!leg) return; var e = leg.querySelector('[data-f="' + f + '"]'); if (e) e.classList.toggle('on', on); }
 
-      root.scale.setScalar(s);
-      root.position.set(-center.x * s, -center.y * s, -center.z * s);
+      /* ── câmera ── */
+      var movel = false;
+      function posCamera(t) {
+        var k = reduz ? 1 : suave((t - TEMPO.camera[0]) / TEMPO.camera[1]);
+        var P = movel ? CAMM : CAM;
+        var th = P.th - 0.5 * (1 - k) + (reduz ? 0 : 0.07 * Math.sin(Math.max(0, t - TEMPO.camera[1]) * 0.05));
+        var ph = Math.min(1.45, P.ph + 0.4 * (1 - k));
+        var R = P.R + 120 * (1 - k);
+        return new THREE.Vector3(R * Math.cos(ph) * Math.sin(th), R * Math.sin(ph), R * Math.cos(ph) * Math.cos(th));
+      }
+      var alvo = new THREE.Vector3(+(Q.get('ax') || 0), 4, +(Q.get('az') || 0));
 
-      baseRadius = maxDim * s * 0.725;
-      radius = baseRadius;
-      phi = 1.0; theta = -0.5;
-      updateCam();
+      function tamanho() {
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        movel = w <= 900;
+        if (!movel) {                                    /* texto à esquerda, terreno à direita */
+          var desloc = +(Q.get('dx') || 0.12);
+          camera.setViewOffset(w * (1 + 2 * desloc), h, 0, 0, w, h);
+        } else {                                         /* celular: bloco próprio, terreno centralizado */
+          camera.clearViewOffset();
+        }
+        camera.updateProjectionMatrix();
+        mats.forEach(function (m) { m.resolution.set(w, h); });
+      }
+      window.addEventListener('resize', tamanho); tamanho();
 
-      modelReady = true;
-      var ld = document.getElementById('phone-loader');
-      if (ld) ld.classList.add('hidden');
+      /* ── animação ── */
+      var t0 = performance.now(), visivel = true;
+      var congela = location.search.match(/[?&]t=([\d.]+)/);   /* ?t=12 congela a animação no segundo 12 (para conferir) */
+      new IntersectionObserver(function (e) { visivel = e[0].isIntersecting; }).observe(canvas);
+      function quadro(t) {
+        camera.position.copy(posCamera(t)); camera.lookAt(alvo);
+        var dc = camera.position.distanceTo(alvo); scene.fog.near = dc * 0.85; scene.fog.far = dc * 1.7;
+        U.uRevela.value = reduz ? 1 : fase(t, TEMPO.revela[0], TEMPO.revela[1]);
 
-      loadCurvas();
+        var pl = reduz ? 1 : fase(t, TEMPO.limite[0], TEMPO.limite[1]);
+        desenha(limA, pl); desenha(limB, pl); acende('limite', pl > 0.05);
+
+        var nC = cotas.length, passo = TEMPO.curvas[1] / Math.max(1, nC);
+        gCurvas.forEach(function (l) {
+          var p = reduz ? 1 : fase(t, TEMPO.curvas[0] + l.userData.ordem * passo, TEMPO.curvaUma);
+          l.visible = p > 0; l.material.opacity = l.userData.opac * p; l.position.y = (1 - p) * 7;
+        });
+        acende('curvas', reduz || t > TEMPO.curvas[0] + 0.3);
+
+        var pr = reduz ? 1 : fase(t, TEMPO.rio[0], TEMPO.rio[1]);
+        margens.forEach(function (l) { desenha(l, pr); });
+        fRio.uniforms.uProg.value = pr * 1.06; acende('rio', pr > 0.05);
+
+        var pa = reduz ? 1 : fase(t, TEMPO.app[0], TEMPO.app[1]);
+        fApp.uniforms.uProg.value = pa;
+        var pb = reduz ? 1 : fase(t, TEMPO.appBorda[0], TEMPO.appBorda[1]);
+        bordasApp.forEach(function (l) { desenha(l, 1); l.material.opacity = l.userData.opac * pb; l.visible = pb > 0; });
+        acende('app', pa > 0.05);
+        if (credito) credito.classList.toggle('on', pb > 0.5);
+
+        renderer.render(scene, camera);
+      }
+      window.__hero3d = { quadro: quadro };   /* para testes */
+      if (reduz) { quadro(99); return; }
+      (function loop() {
+        requestAnimationFrame(loop);
+        if (!visivel || document.hidden) return;
+        quadro(congela ? parseFloat(congela[1]) : (performance.now() - t0) / 1000);
+      })();
     }
-
-    /* ── Curvas de nível pré-drapeadas (mesmo espaço local do GLB) ── */
-    function loadCurvas() {
-      fetch(CURVAS_URL)
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (data) {
-          var normais = [], mestras = [];
-          data.lines.forEach(function (ln) {
-            var isMestra = (ln.e % 25) === 0;         /* mestras a cada 25 m (curvas de 5 m em 5 m) */
-            var dest = isMestra ? mestras : normais;
-            var p = ln.p;
-            for (var i = 0; i < p.length - 1; i++) {
-              dest.push(p[i][0], p[i][1], p[i][2], p[i+1][0], p[i+1][1], p[i+1][2]);
-            }
-          });
-
-          function makeLines(arr, color, opacity) {
-            if (!arr.length) return null;
-            var geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-            var mat = new THREE.LineBasicMaterial({
-              color: color, transparent: true, opacity: opacity,
-              /* depthTest desligado de propósito: o drape nunca é 100% perfeito
-                 (rpab_ground.glb não é exatamente a mesma superfície das curvas),
-                 então em vez de deixar o terreno "comer" a linha por z-fighting,
-                 a curva sempre desenha por cima — sem mover a posição real dela */
-              depthTest: false, depthWrite: false,
-              blending: THREE.AdditiveBlending /* brilho "fosforescente" */
-            });
-            var seg = new THREE.LineSegments(geo, mat);
-            seg.renderOrder = 999; /* garante que desenha depois do modelo */
-            return seg;
-          }
-
-          var g = new THREE.Group();
-          var l1 = makeLines(normais, 0xff9120, 0.7);   /* laranja neon */
-          var l2 = makeLines(mestras, 0xffc14d, 1.0);   /* mestras mais claras */
-          if (l1) g.add(l1);
-          if (l2) g.add(l2);
-          g.renderOrder = 999;
-          root.add(g);
-        })
-        .catch(function (err) { console.log('[phone3d] curvas indisponíveis:', err); });
-    }
-  } /* init */
+  }
 })();
+
 </script>
 
 </body>

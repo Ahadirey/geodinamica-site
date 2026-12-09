@@ -98,6 +98,55 @@
   }
   #error-msg.visible { display: flex; }
   #error-msg svg { width: 40px; height: 40px; stroke: rgba(255,255,255,0.2); }
+
+  /* ── PAINEL DE CAMADAS (só aparece se o modelo tiver .camadas.json) ── */
+  #camadas-painel {
+    position: absolute; top: 4.6rem; right: 1.5rem; z-index: 8; width: 248px;
+    background: rgba(13,26,21,0.78); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px; backdrop-filter: blur(8px);
+    opacity: 0; transform: translateY(-6px); pointer-events: none;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  #camadas-painel.visivel { opacity: 1; transform: none; pointer-events: auto; }
+  .cp-topo {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: none; border: 0; color: #fff; cursor: pointer;
+    padding: 0.7rem 0.9rem; font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .cp-topo svg { width: 12px; height: 12px; stroke: #3FBF8F; fill: none; stroke-width: 1.6; transition: transform 0.3s; }
+  #camadas-painel.fechado .cp-topo svg { transform: rotate(-90deg); }
+  #camadas-painel.fechado .cp-lista { display: none; }
+  .cp-lista { display: flex; flex-direction: column; padding: 0 0.45rem 0.5rem; }
+  .cp-item {
+    display: flex; align-items: center; gap: 0.65rem; width: 100%; text-align: left;
+    background: none; border: 0; border-radius: 4px; cursor: pointer; color: #fff;
+    padding: 0.5rem 0.45rem; font-family: 'DM Sans', sans-serif; transition: background 0.2s;
+  }
+  .cp-item:hover { background: rgba(255,255,255,0.05); }
+  .cp-sw { width: 20px; height: 10px; border-radius: 2px; flex: none; opacity: 0.35; transition: opacity 0.25s; }
+  .cp-item.on .cp-sw { opacity: 1; }
+  .cp-sw.lim { border: 2px solid #EF9F27; }
+  .cp-sw.cur { height: 0; border-top: 1.5px solid rgba(255,255,255,0.9); }
+  .cp-sw.rio { background: rgba(110,186,240,0.45); border: 1.5px solid #8FD0FF; }
+  .cp-sw.app { background: rgba(103,193,135,0.3); border: 1.5px solid #67C187; }
+  .cp-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+  .cp-nome { font-size: 0.78rem; color: rgba(255,255,255,0.5); transition: color 0.25s; }
+  .cp-item.on .cp-nome { color: #fff; }
+  .cp-val { font-size: 0.66rem; color: rgba(255,255,255,0.38); letter-spacing: 0.02em; }
+  .cp-chave {
+    width: 26px; height: 14px; border-radius: 7px; flex: none; position: relative;
+    background: rgba(255,255,255,0.14); transition: background 0.25s;
+  }
+  .cp-chave i {
+    position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
+    background: rgba(255,255,255,0.7); transition: transform 0.25s, background 0.25s;
+  }
+  .cp-item.on .cp-chave { background: rgba(63,191,143,0.45); }
+  .cp-item.on .cp-chave i { transform: translateX(12px); background: #fff; }
+  @media (max-width: 768px) {
+    #camadas-painel { top: 3.4rem; right: 0.8rem; width: 214px; }
+  }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
 </head>
@@ -165,10 +214,21 @@
   </div>
 </div>
 
+<div id="camadas-painel" aria-label="Camadas do levantamento">
+  <button class="cp-topo" type="button">Camadas <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4"/></svg></button>
+  <div class="cp-lista"></div>
+</div>
+
 <canvas id="axis-gizmo" width="86" height="86"></canvas>
 <div class="geo-badge">geodinamicasa.com.br</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/Line2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
 <script>
 const params = new URLSearchParams(window.location.search);
 const modelUrl = params.get('modelo') || 'https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/modelo.glb';
@@ -220,14 +280,21 @@ async function buscarVista() {
     if (modelo && modelo.vista) vistaSalva = modelo.vista;
   } catch(e) { /* sem vista */ }
 }
-buscarVista();
+const vistaPronta = buscarVista();   // o modelo espera a vista antes de enquadrar
 
+// A vista é salva no editor do admin.html, que gira em torno da ORIGEM (topo do modelo),
+// enquanto este viewer gira em torno do CENTRO do modelo (target). Converte o pan para a
+// câmera ficar exatamente no mesmo lugar do editor. Em tela estreita (celular em pé),
+// afasta um pouco para caber a mesma largura que aparecia no editor.
+const ASPECTO_EDITOR = 1.6;
 function aplicarVista() {
   if (!vistaSalva) return;
+  const aspecto = window.innerWidth / window.innerHeight;
+  const afasta = aspecto < ASPECTO_EDITOR ? Math.min(2.2, ASPECTO_EDITOR / aspecto) : 1;
   spherical.theta  = vistaSalva.spherical.theta;
-  spherical.phi    = vistaSalva.spherical.phi;
-  spherical.radius = vistaSalva.spherical.radius;
-  panOffset.set(vistaSalva.panOffset.x, vistaSalva.panOffset.y, vistaSalva.panOffset.z ?? 0);
+  spherical.phi    = Math.min(Math.PI / 2, vistaSalva.spherical.phi);
+  spherical.radius = vistaSalva.spherical.radius * afasta;
+  panOffset.set(vistaSalva.panOffset.x - target.x, vistaSalva.panOffset.y - target.y, (vistaSalva.panOffset.z ?? 0) - target.z);
   vistaCarregada = true;
   updateCamera();
 }
@@ -346,6 +413,7 @@ function loadGLB(url) {
       dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
       const loader = new THREE.GLTFLoader();
       loader.setDRACOLoader(dracoLoader);
+      if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);   // GLBs comprimidos com meshopt
       const bar = document.getElementById('loading-bar');
 
       loader.load(url,
@@ -397,13 +465,16 @@ function loadGLB(url) {
           });
 
           scene.add(model);
-          // Aplica vista salva se existir, senão usa radius padrão
-          if (vistaSalva) {
-            aplicarVista();
-          } else {
-            spherical.radius = maxDim * scale * 1.4;
-            updateCamera();
-          }
+          carregarCamadas(model);   // camadas vetoriais, se houver <glb>.camadas.json
+          // Aplica a vista salva no admin (se existir), senão usa o enquadramento padrão
+          vistaPronta.finally(() => {
+            if (vistaSalva) {
+              aplicarVista();
+            } else {
+              spherical.radius = maxDim * scale * 1.4;
+              updateCamera();
+            }
+          });
 
           bar.style.width = '100%';
           setTimeout(() => document.getElementById('loading').classList.add('hidden'), 400);
@@ -422,10 +493,129 @@ function loadGLB(url) {
   document.head.appendChild(s1);
 }
 
+// ─── CAMADAS VETORIAIS (limite, curvas, rio, APP) ────────────────────────────
+// O viewer procura, AO LADO do GLB, um arquivo com o mesmo nome terminado em
+// .camadas.json (gerado pelo exportar_cena.py com o MESMO shift do export do GLB):
+//   .../modelo_x.glb  →  .../modelo_x.camadas.json        (ou ?camadas=<url>)
+// Não achou → o viewer funciona como antes, sem painel.
+// As camadas viram FILHAS do modelo: giram, movem e escalam junto com ele.
+// Estão assentadas no chão (ground.glb / curvas) e são desenhadas por cima do
+// modelo, então aparecem mesmo sob árvores. Só entra no painel o que o arquivo tem.
+const CAMADAS_COR = {
+  limite: 0xEF9F27, curva: 0xffffff, mestra: 0xfff4e6,
+  margem: 0x8FD0FF, rioFaixa: 0x6EBAF0, app: 0x67C187, appFaixa: 0x67C187
+};
+const camadasMats = [];            // LineMaterials (resolução da tela)
+const camadasGrupos = {};          // id → { obj, mats:[{m, base}], alvo, atual }
+
+function camadasURL() {
+  return params.get('camadas') || modelUrl.replace(/\.glb(\?.*)?$/i, '.camadas.json');
+}
+
+async function carregarCamadas(model) {
+  let C;
+  try {
+    const r = await fetch(camadasURL());
+    if (!r.ok) return;                       // modelo sem camadas: segue sem painel
+    C = await r.json();
+  } catch (e) { return; }
+  const D = C.dados || {};
+  const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+  const W = window.innerWidth, H = window.innerHeight;
+
+  function linha(pts, cor, larg, opac, ordem) {
+    const g = new THREE.LineGeometry();
+    const a = []; pts.forEach(p => a.push(p[0], p[1], p[2]));
+    g.setPositions(a);
+    const m = new THREE.LineMaterial({ color: lin(cor), linewidth: larg, transparent: true, opacity: opac });
+    m.depthTest = false; m.depthWrite = false;   // por cima do modelo (árvores, casas)
+    m.resolution.set(W, H); camadasMats.push(m);
+    const l = new THREE.Line2(g, m); l.computeLineDistances(); l.renderOrder = ordem;
+    return { l, m, base: opac };
+  }
+  function malha(P, cor, alfa) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
+    g.setIndex(P.idx);
+    const m = new THREE.MeshBasicMaterial({ color: lin(cor), transparent: true, opacity: alfa,
+                                            depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    const me = new THREE.Mesh(g, m); me.renderOrder = 5;
+    return { l: me, m, base: alfa };
+  }
+  function grupo(id, itens) {
+    if (!itens.length) return;
+    const obj = new THREE.Group();
+    itens.forEach(i => obj.add(i.l));
+    model.add(obj);                                // ← filho do modelo: vem junto em tudo
+    camadasGrupos[id] = { obj, mats: itens.map(i => ({ m: i.m, base: i.base })), alvo: 1, atual: 0 };
+  }
+
+  if (C.limite) grupo('limite', C.limite.map(p => linha(p, CAMADAS_COR.limite, 3, 1, 12)));
+  if (C.curvas) grupo('curvas', C.curvas.map(c => linha(c.p, c.mestra ? CAMADAS_COR.mestra : CAMADAS_COR.curva,
+                                                         c.mestra ? 1.8 : 0.9, c.mestra ? 0.8 : 0.38, 8)));
+  if (C.rio) {
+    const it = C.rio.margens.map(p => linha(p, CAMADAS_COR.margem, 2.2, 1, 10));
+    if (C.preench && C.preench.rio) it.push(malha(C.preench.rio, CAMADAS_COR.rioFaixa, 0.36));
+    grupo('rio', it);
+  }
+  if (C.app) {
+    const it = C.app.map(p => linha(p, CAMADAS_COR.app, 2.4, 1, 10));
+    if (C.preench && C.preench.app) it.push(malha(C.preench.app, CAMADAS_COR.appFaixa, 0.24));
+    grupo('app', it);
+  }
+  montarPainel(D);
+}
+
+function montarPainel(D) {
+  const ids = Object.keys(camadasGrupos);
+  if (!ids.length) return;
+  const fmt = (v, c) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+  const info = {
+    limite: { nome: 'Limite do imóvel', sw: 'lim',
+              val: D.limite ? fmt(D.limite.area_m2 / 10000, 2) + ' ha' : '' },
+    curvas: { nome: 'Curvas de nível', sw: 'cur',
+              val: D.curvas && D.curvas.intervalo_m ? 'a cada ' + fmt(D.curvas.intervalo_m, 1) + ' m' : '' },
+    rio:    { nome: "Curso d'água", sw: 'rio',
+              val: D.rio && D.rio.largura_media_m ? '~' + fmt(D.rio.largura_media_m, 0) + ' m de largura' : '' },
+    app:    { nome: 'APP', sw: 'app',
+              val: D.app && D.app.largura_m ? fmt(D.app.largura_m, 0) + ' m das margens' : '' }
+  };
+  const painel = document.getElementById('camadas-painel');
+  const lista = painel.querySelector('.cp-lista');
+  ['limite', 'curvas', 'rio', 'app'].filter(id => camadasGrupos[id]).forEach(id => {
+    const i = info[id];
+    const b = document.createElement('button');
+    b.className = 'cp-item on'; b.type = 'button'; b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = '<span class="cp-sw ' + i.sw + '"></span><span class="cp-txt"><span class="cp-nome">' + i.nome +
+                  '</span>' + (i.val ? '<span class="cp-val">' + i.val + '</span>' : '') +
+                  '</span><span class="cp-chave"><i></i></span>';
+    b.addEventListener('click', () => {
+      const g = camadasGrupos[id]; g.alvo = g.alvo ? 0 : 1;
+      b.classList.toggle('on', !!g.alvo); b.setAttribute('aria-pressed', g.alvo ? 'true' : 'false');
+    });
+    lista.appendChild(b);
+  });
+  painel.classList.add('visivel');
+  if (window.matchMedia('(max-width: 768px)').matches) painel.classList.add('fechado');
+  painel.querySelector('.cp-topo').addEventListener('click', () => painel.classList.toggle('fechado'));
+}
+
+// liga/desliga com fade (chamado a cada quadro)
+function atualizarCamadas() {
+  for (const id in camadasGrupos) {
+    const g = camadasGrupos[id];
+    if (Math.abs(g.atual - g.alvo) < 0.001) { if (g.atual === g.alvo) continue; g.atual = g.alvo; }
+    else g.atual += (g.alvo - g.atual) * 0.18;
+    g.obj.visible = g.atual > 0.01;
+    g.mats.forEach(x => { x.m.opacity = x.base * g.atual; });
+  }
+}
+window.addEventListener('resize', () => camadasMats.forEach(m => m.resolution.set(window.innerWidth, window.innerHeight)));
+
 loadGLB(modelUrl);
 updateCamera();
 
-function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+function animate() { requestAnimationFrame(animate); atualizarCamadas(); renderer.render(scene, camera); }
 animate();
 
 // ─── GIZMO ────────────────────────────────────────────────────────────────────

@@ -1,0 +1,25 @@
+{
+ "limite": {
+  "area_m2": 20000.1,
+  "perimetro_m": 733.4,
+  "vertices": 6
+ },
+ "curvas": {
+  "intervalo_m": 0.5,
+  "mestra_m": 5.0,
+  "cota_min": 1334.0,
+  "cota_max": 1362.0
+ },
+ "rio": {
+  "comprimento_m": 99.9,
+  "largura_media_m": 12.2,
+  "montante_cota": 1335.9,
+  "jusante_cota": 1331.7
+ },
+ "app": {
+  "largura_m": 30.0,
+  "area_total_m2": 10834.9,
+  "area_no_terreno_m2": 1692.7
+ },
+ "area_util_m2": 18307.3
+}

@@ -65,6 +65,7 @@
     font-size: clamp(2rem, 3.5vw, 3rem); letter-spacing: -0.02em; line-height: 1.1;
     margin-bottom: 0.75rem;
   }
+  .page-title em { font-style: normal; color: #3FBF8F; }
   .page-sub {
     font-size: 0.95rem; font-weight: 300; color: rgba(255,255,255,0.45); max-width: 560px; line-height: 1.7;
   }
@@ -72,6 +73,8 @@
   /* SECTION HEADER */
   .section-block {
     padding: 3.5rem 3rem 0;
+    /* compensa a nav sticky para o alvo de âncora (#splats) não ficar por baixo dela */
+    scroll-margin-top: 5rem;
   }
   .section-block + .section-block {
     margin-top: 1rem;
@@ -171,15 +174,25 @@
     border-top: 1px solid rgba(255,255,255,0.06);
     display: flex; justify-content: space-between; align-items: center;
   }
+  .footer-logo { display: flex; align-items: center; gap: 0.6rem; }
+  .footer-logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; color: rgba(255,255,255,0.35); }
+  .footer-logo-text span { color: #005849; opacity: 0.7; }
   .footer-text { font-size: 0.72rem; font-weight: 300; color: rgba(255,255,255,0.22); }
-  .crea-badge { font-size: 0.68rem; color: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.08); padding: 0.25rem 0.6rem; border-radius: 2px; }
+  .footer-credit { font-size: 0.72rem; font-weight: 400; color: rgba(255,255,255,0.4); text-decoration: none; transition: color 0.2s; }
+  .footer-credit span { color: #3FBF8F; }
+  .footer-credit:hover { color: rgba(255,255,255,0.7); }
 
   @media (max-width: 900px) {
     .nav-links { display: none; }
   }
+  /* Gaussian Splatting só no computador: some em telas pequenas e em aparelhos de toque */
+  @media (max-width: 900px), (hover: none) and (pointer: coarse) {
+    .so-desktop { display: none !important; }
+  }
   @media (max-width: 768px) {
     nav, .page-header, .section-block, .modelos-grid-wrap, footer { padding-left: 1.5rem; padding-right: 1.5rem; }
     .modelos-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 1rem; text-align: center; }
   }
 </style>
 </head>
@@ -202,8 +215,8 @@
 </nav>
 
 <div class="page-header">
-  <div class="page-tag">Portfólio</div>
-  <h1 class="page-title">Modelos 3D Interativos</h1>
+  <div class="page-tag">Portfólio · Modelos 3D interativos</div>
+  <h1 class="page-title">Seu terreno, <em>na sua mão</em></h1>
   <p class="page-sub">Explore os levantamentos em três dimensões. Gire, aproxime e inspecione cada modelo diretamente no navegador, sem instalar nada.</p>
 </div>
 
@@ -222,7 +235,8 @@
   </div>
 </div>
 
-<!-- ── SEÇÃO 2: GAUSSIAN SPLATTING ──────────────────────────── -->
+<!-- ── SEÇÃO 2: GAUSSIAN SPLATTING (só no computador — pesado demais para celular) ── -->
+<div class="so-desktop">
 <div class="section-block" id="splats">
   <div class="section-label">Nova Tecnologia</div>
   <h2 class="section-title">Gaussian Splatting</h2>
@@ -237,10 +251,14 @@
     </div>
   </div>
 </div>
+</div><!-- /so-desktop -->
 
 <footer>
-  <div class="footer-text">© 2017–2026 Geodinâmica · Geologia e Soluções Ambientais</div>
-  <div class="crea-badge">CREA SC 187958-4</div>
+  <div class="footer-logo">
+    <span class="footer-logo-text">GEO<span>DINÂMICA</span></span>
+  </div>
+  <div class="footer-text">© Geodinâmica · Geologia e Soluções Ambientais · Urubici, SC · Desde 2017</div>
+  <a href="https://icons8.com" target="_blank" rel="noopener" class="footer-credit">Ícones por <span>Icons8</span></a>
 </footer>
 
 <script>
@@ -305,7 +323,9 @@ async function carregarModelos() {
 }
 
 // ── Carrega Splats ─────────────────────────────────────────────
+const SO_DESKTOP = window.matchMedia('(max-width: 900px), (hover: none) and (pointer: coarse)');
 async function carregarSplats() {
+  if (SO_DESKTOP.matches) return;   // celular: nem baixa a lista de splats
   const grid = document.getElementById('splats-grid');
   try {
     const resp = await fetch('splats.json?v=' + Date.now());
