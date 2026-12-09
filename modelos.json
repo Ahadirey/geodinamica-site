@@ -229,10 +229,10 @@
   {
     "id": "3dfabiano",
     "nome": "Terreno rural",
-    "descricao": "Fotogrametria",
+    "descricao": "Aerolevantamento Planialtimétrico",
     "arquivo": "3dfabiano.glb",
     "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/3dfabiano.glb",
-    "tipo": "Topografia 3D",
+    "tipo": "Fotogrametria",
     "publico": true,
     "data": "2026-12-09",
     "vista": {
