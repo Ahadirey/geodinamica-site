@@ -581,12 +581,13 @@ function montarPainel(D) {
     limite: { nome: 'Limite do imóvel', sw: 'lim',
               val: D.limite ? fmt(D.limite.area_m2 / 10000, 2) + ' ha' : '' },
     curvas: { nome: 'Curvas de nível', sw: 'cur',
-              val: D.curvas && D.curvas.intervalo_m ? 'a cada ' + fmt(D.curvas.intervalo_m, Number.isInteger(D.curvas.intervalo_m) ? 0 : 1) + ' m' : '' },
+              val: '' },   /* metragem só no limite e na APP */
     estrada: { nome: 'Estradas e acessos', sw: 'est', val: '' },
     rio:    { nome: "Curso d'água", sw: 'rio',
-              val: D.rio && D.rio.largura_media_m ? '~' + fmt(D.rio.largura_media_m, 0) + ' m de largura' : '' },
+              val: '' },
     app:    { nome: 'APP', sw: 'app',
-              val: D.app && D.app.largura_m ? fmt(D.app.largura_m, 0) + ' m ' + (D.rio && D.rio.largura_media_m ? 'das margens' : 'dos cursos d\'água') : '' }
+              val: D.app && D.app.largura_m ? fmt(D.app.largura_m, 0) + '\u00a0m ' + (D.rio && D.rio.largura_media_m ? 'das margens' : 'dos cursos d\'água') +
+                   (D.app.alcance_max_m > D.app.largura_m + 5 ? ' · ' + fmt(Math.round(D.app.alcance_max_m / 5) * 5, 0) + '\u00a0m nas nascentes' : '') : '' }
   };
   const painel = document.getElementById('camadas-painel');
   const lista = painel.querySelector('.cp-lista');
