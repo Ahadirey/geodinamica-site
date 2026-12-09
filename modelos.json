@@ -160,10 +160,10 @@
   {
     "id": "vacas-gordas-jt",
     "nome": "Terreno rural",
-    "descricao": "Fotogrametria",
+    "descricao": "Aerolevantamento Planialtimétrico",
     "arquivo": "VACAS_GORDAS_JT.glb",
     "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/VACAS_GORDAS_JT.glb",
-    "tipo": "3D - Alta resolução",
+    "tipo": "Fotogrametria",
     "publico": true,
     "data": "2026-11-25",
     "vista": {
