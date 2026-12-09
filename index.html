@@ -143,7 +143,7 @@
   .hl-sw.lim { border: 2px solid #EF9F27; }
   .hl-sw.cur { height: 0; border-top: 1.5px solid rgba(255,255,255,0.85); }
   .hl-sw.rio { background: rgba(110,185,240,0.45); border: 1.5px solid #8FD0FF; }
-  .hl-sw.est { background: rgba(201,180,142,0.45); border: 1.5px solid #D8C3A0; }
+  .hl-sw.est { background: rgba(143,151,159,0.5); border: 1.5px solid #C9CED3; }
   .hl-sw.app { background: rgba(103,193,135,0.3); border: 1.5px solid #67C187; }
   .hero-credit {
     position: absolute; left: 3rem; bottom: 2.6rem; z-index: 1; pointer-events: none;
@@ -614,7 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
    o site) e são desenhados POR CIMA do modelo, sem subir nas árvores.
    Sequência:
      1. o modelo se revela enquanto a câmera desce
-     2. o limite se desenha a partir de um vértice, pelos dois lados,
+     2. o limite (se a cena tiver) se desenha a partir de um vértice, pelos dois lados,
         até se encontrar do outro lado
      3. as curvas de nível caem uma a uma, da mais alta para a mais baixa
      4. estradas/acessos (se houver)
@@ -642,7 +642,7 @@ document.addEventListener('DOMContentLoaded', () => {
     curva: 0xffffff, mestra: 0xfff4e6,
     margem: 0x8FD0FF, rioFaixa: 0x6EBAF0,             /* azul claro */
     app: 0x67C187, appFaixa: 0x67C187,                /* verde-vivo */
-    estrada: 0xD8C3A0, estradaFaixa: 0xC9B48E         /* areia (acessos) */
+    estrada: 0xC9CED3, estradaFaixa: 0x8F979F         /* cinza (acessos): destaca do capim e do solo */
   };
   /* A animação roda sempre: no Windows com "efeitos de animação" desligados o navegador pede
      movimento reduzido e o hero aparecia já pronto. Para voltar a respeitar isso: troque false pela linha abaixo.
@@ -723,13 +723,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function monta(C, D, gltf) {
       var bb = C.bbox;
+      C.limite = C.limite || [];
+      if (!C.limite.length) {   /* cena sem limite: as curvas entram logo depois da revelação, sem pausa */
+        var adianta = TEMPO.curvas[0] - TEMPO.revela[1] - 0.1;
+        ['curvas', 'estrada', 'rio', 'app', 'appBorda'].forEach(function (k) { TEMPO[k][0] -= adianta; });
+        TEMPO.camera[1] -= adianta;
+      }
       var Q = new URLSearchParams(location.search);   /* ajuste fino pela URL (só para testes) */
       /* câmera: começa em INI e gira devagar até FIM ao longo da animação (th = giro, ph = inclinação, R = distância) */
       function q(n, d) { var v = Q.get(n); return v === null ? d : +v; }
-      var CAM  = { ini: { th: q('th0', -1.25), ph: q('ph0', 0.32), R: q('R0', 380) },
-                   fim: { th: q('th1', -0.95), ph: q('ph1', 0.75), R: q('R1', 470) } };
+      var CAM  = { ini: { th: q('th0', -1.25), ph: q('ph0', 0.32), R: q('R0', 400) },          /* estrada no centro, subindo o morro */
+                   fim: { th: q('th1', -1.9),  ph: q('ph1', 0.58), R: q('R1', 640) } };         /* estrada na diagonal */
+      var ZOOM = q('zoom', 1.4);                     /* computador: terreno 40% maior, passa por trás do título */
       var CAMM = { ini: { th: q('mth0', -1.25), ph: q('mph0', 0.45), R: q('mR0', 600) },          /* celular (retrato) */
-                   fim: { th: q('mth1', -0.95), ph: q('mph1', 0.85), R: q('mR1', 660) } };
+                   fim: { th: q('mth1', -1.9),  ph: q('mph1', 0.75), R: q('mR1', 660) } };
       var cx = (bb.xmin + bb.xmax) / 2, cz = (bb.zmin + bb.zmax) / 2;
       var yb = bb.ymin;
       root.position.set(-cx, -yb, -cz);
@@ -773,11 +780,13 @@ document.addEventListener('DOMContentLoaded', () => {
         g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
         var amin = Math.min.apply(null, P.a), amax = Math.max.apply(null, P.a);
         var a = modo === 'rio' ? P.a.map(function (v) { return (v - amin) / Math.max(1e-6, amax - amin); }) : P.a;
+        /* APP: a frente cresce até o ponto mais distante (30 m do curso, 50 m em volta da nascente) */
+        var alcance = modo === 'app' ? Math.max(amax, D.app && D.app.largura_m || 0) : 1;
         g.setAttribute('aVal', new THREE.Float32BufferAttribute(a, 1));
         g.setIndex(P.idx);
         var m = new THREE.ShaderMaterial({
           uniforms: { uCor: { value: lin(cor) }, uAlfa: { value: alfa }, uProg: { value: 0 },
-                      uLarg: { value: D.app ? D.app.largura_m : 30 } },
+                      uLarg: { value: alcance } },
           vertexShader: 'attribute float aVal; varying float vA; void main(){ vA = aVal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
           fragmentShader: modo === 'rio'
             /* rio: a faixa enche no sentido da correnteza */
@@ -849,11 +858,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (leg && D) {
         var inteiro = function (v) { return fmt(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1); };
         var h = '';
-        if (D.limite) h += '<div class="hl-item" data-f="limite"><span class="hl-sw lim"></span><span>Limite do imóvel · <b>' + fmt(D.limite.area_m2 / 10000, 2) + ' ha</b></span></div>';
+        if (D.limite && limites.length) h += '<div class="hl-item" data-f="limite"><span class="hl-sw lim"></span><span>Limite do imóvel · <b>' + fmt(D.limite.area_m2 / 10000, 2) + ' ha</b></span></div>';
         if (D.curvas) h += '<div class="hl-item" data-f="curvas"><span class="hl-sw cur"></span><span>Curvas de nível · <b>' + inteiro(D.curvas.intervalo_m) + ' m</b></span></div>';
         if (D.estrada && bordasEst.length) h += '<div class="hl-item" data-f="estrada"><span class="hl-sw est"></span><span>Estradas e acessos</span></div>';
         if (D.rio && margens.length) h += '<div class="hl-item" data-f="rio"><span class="hl-sw rio"></span><span>' + (D.rio.largura_media_m ? 'Rio · margens levantadas' : 'Cursos d\'água') + '</span></div>';
-        if (D.app && bordasApp.length) h += '<div class="hl-item" data-f="app"><span class="hl-sw app"></span><span>APP · <b>' + fmt(D.app.largura_m || 30, 0) + ' m</b> ' + (D.rio && D.rio.largura_media_m ? 'a partir das margens' : 'dos cursos d\'água') + '</span></div>';
+        if (D.app && bordasApp.length) h += '<div class="hl-item" data-f="app"><span class="hl-sw app"></span><span>APP · <b>' + fmt(D.app.largura_m || 30, 0) + ' m</b> ' + (D.rio && D.rio.largura_media_m ? 'a partir das margens' : 'dos cursos d\'água') +
+                                         (D.app.alcance_max_m > (D.app.largura_m || 30) + 5 ? ' · <b>' + fmt(Math.round(D.app.alcance_max_m / 5) * 5, 0) + ' m</b> nas nascentes' : '') + '</span></div>';
         leg.innerHTML = h;
       }
       var credito = document.getElementById('hero-credit');
@@ -877,8 +887,9 @@ document.addEventListener('DOMContentLoaded', () => {
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         movel = w <= 900;
+        camera.zoom = movel ? 1 : ZOOM;
         if (!movel) {                                    /* texto à esquerda, terreno à direita */
-          var desloc = +(Q.get('dx') || 0.2);
+          var desloc = +(Q.get('dx') || 0.02);
           camera.setViewOffset(w * (1 + 2 * desloc), h, 0, 0, w, h);
         } else {                                         /* celular: bloco próprio, terreno centralizado */
           camera.clearViewOffset();

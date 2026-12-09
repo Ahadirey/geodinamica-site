@@ -129,7 +129,7 @@
   .cp-sw.lim { border: 2px solid #EF9F27; }
   .cp-sw.cur { height: 0; border-top: 1.5px solid rgba(255,255,255,0.9); }
   .cp-sw.rio { background: rgba(110,186,240,0.45); border: 1.5px solid #8FD0FF; }
-  .cp-sw.est { background: rgba(201,180,142,0.45); border: 1.5px solid #D8C3A0; }
+  .cp-sw.est { background: rgba(143,151,159,0.5); border: 1.5px solid #C9CED3; }
   .cp-sw.app { background: rgba(103,193,135,0.3); border: 1.5px solid #67C187; }
   .cp-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
   .cp-nome { font-size: 0.78rem; color: rgba(255,255,255,0.5); transition: color 0.25s; }
@@ -505,7 +505,7 @@ function loadGLB(url) {
 const CAMADAS_COR = {
   limite: 0xEF9F27, curva: 0xffffff, mestra: 0xfff4e6,
   margem: 0x8FD0FF, rioFaixa: 0x6EBAF0, app: 0x67C187, appFaixa: 0x67C187,
-  estrada: 0xD8C3A0, estradaFaixa: 0xC9B48E
+  estrada: 0xC9CED3, estradaFaixa: 0x8F979F
 };
 const camadasMats = [];            // LineMaterials (resolução da tela)
 const camadasGrupos = {};          // id → { obj, mats:[{m, base}], alvo, atual }
