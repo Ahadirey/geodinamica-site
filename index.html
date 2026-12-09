@@ -116,6 +116,17 @@
   .hero-sub { color: rgba(255,255,255,0.7); }
   .hero h1 em { color: var(--verde-brilho); }
 
+  /* aviso de carregamento: ocupa o lugar do terreno até ele começar a aparecer */
+  .hero-carregando {
+    position: absolute; z-index: 1; left: 58%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.7rem; pointer-events: none;
+    font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.45);
+    transition: opacity 0.6s ease;
+  }
+  .hero-carregando b { width: 140px; height: 2px; background: rgba(255,255,255,0.08); border-radius: 1px; overflow: hidden; display: block; }
+  .hero-carregando i { display: block; height: 100%; width: 4%; background: #3FBF8F; transition: width 0.2s; }
+  .hero-carregando.pronto { opacity: 0; }
+
   /* legenda das camadas: cada item acende quando a camada aparece */
   .hero-legend {
     position: absolute; right: 3rem; bottom: 2.6rem; z-index: 1;
@@ -156,6 +167,7 @@
     .hero-sub { order: 3; margin-bottom: 0.4rem; }
     #hero-canvas { order: 4; position: relative; inset: auto; width: calc(100% + 3rem); margin: 0 -1.5rem; height: 54vh; min-height: 320px; }
     .hero-veil { display: none; }
+    .hero-carregando { order: 4; position: relative; left: auto; top: auto; transform: none; height: 0; overflow: visible; align-self: center; margin-top: -27vh; margin-bottom: 27vh; }
     .hero-legend { order: 5; position: static; gap: 0.4rem; margin: 0.6rem 0 1.8rem; }
     .hl-item { font-size: 0.66rem; letter-spacing: 0.03em; }
     .hero-actions { order: 6; }
@@ -291,6 +303,7 @@
 <section class="hero" id="inicio">
   <div class="hero-grid-overlay"></div>
   <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-carregando" id="hero-carregando" aria-hidden="true"><b><i></i></b>Carregando levantamento 3D</div>
   <div class="hero-veil"></div>
 
   <!-- texto (coluna da esquerda) -->
@@ -627,7 +640,35 @@ document.addEventListener('DOMContentLoaded', () => {
     margem: 0x8FD0FF, rioFaixa: 0x6EBAF0,             /* azul claro */
     app: 0x67C187, appFaixa: 0x67C187                 /* verde-vivo */
   };
-  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* A animação roda sempre: no Windows com "efeitos de animação" desligados o navegador pede
+     movimento reduzido e o hero aparecia já pronto. Para voltar a respeitar isso: troque false pela linha abaixo.
+     window.matchMedia('(prefers-reduced-motion: reduce)').matches */
+  var reduz = false;
+
+  /* ── carregamento: tudo começa a baixar JÁ, em paralelo ──
+     celular baixa o terreno leve (textura 2048, ~3 MB); computador, o completo (~6 MB) */
+  var MOVEL = window.matchMedia('(max-width: 900px)').matches;
+  var aviso = document.getElementById('hero-carregando');
+  var barra = aviso && aviso.querySelector('i');
+  var glbPromessa = fetch(CENA + (MOVEL ? 'terreno_leve.glb' : 'terreno.glb')).then(function (r) {
+    var total = +r.headers.get('content-length') || 0;
+    if (!r.body || !total || !barra) return r.arrayBuffer();
+    var leitor = r.body.getReader(), partes = [], recebido = 0;
+    return (function le() {
+      return leitor.read().then(function (x) {
+        if (x.done) {
+          var buf = new Uint8Array(recebido), o = 0;
+          partes.forEach(function (p) { buf.set(p, o); o += p.length; });
+          return buf.buffer;
+        }
+        partes.push(x.value); recebido += x.value.length;
+        barra.style.width = Math.min(100, recebido / total * 100) + '%';
+        return le();
+      });
+    })();
+  });
+  var camadasPromessa = fetch(CENA + 'camadas.json').then(function (r) { return r.json(); });
+  var dadosPromessa = fetch(CENA + 'dados.json').then(function (r) { return r.json(); });
 
   var TB = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
   function carrega(src) {
@@ -637,13 +678,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   carrega('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
-    .then(function () { return carrega(TB + 'lines/LineSegmentsGeometry.js'); })
-    .then(function () { return carrega(TB + 'lines/LineGeometry.js'); })
-    .then(function () { return carrega(TB + 'lines/LineMaterial.js'); })
-    .then(function () { return carrega(TB + 'lines/LineSegments2.js'); })
-    .then(function () { return carrega(TB + 'lines/Line2.js'); })
-    .then(function () { return carrega(TB + 'loaders/GLTFLoader.js'); })
-    .then(function () { return carrega(TB + 'libs/meshopt_decoder.js'); })
+    .then(function () {
+      return Promise.all([
+        carrega(TB + 'lines/LineSegmentsGeometry.js').then(function () { return carrega(TB + 'lines/LineGeometry.js'); }),
+        carrega(TB + 'lines/LineMaterial.js'),
+        carrega(TB + 'lines/LineSegments2.js').then(function () { return carrega(TB + 'lines/Line2.js'); }),
+        carrega(TB + 'loaders/GLTFLoader.js'),
+        carrega(TB + 'libs/meshopt_decoder.js')
+      ]);
+    })
     .then(inicia)
     .catch(function (e) { console.log('[hero3d] não carregou:', e); });
 
@@ -663,21 +706,22 @@ document.addEventListener('DOMContentLoaded', () => {
     var mats = [];                                    /* LineMaterials (resolução) */
 
     Promise.all([
-      fetch(CENA + 'camadas.json').then(function (r) { return r.json(); }),
-      fetch(CENA + 'dados.json').then(function (r) { return r.json(); }),
-      new Promise(function (ok, erro) {
-        var l = new THREE.GLTFLoader();
-        if (window.MeshoptDecoder) l.setMeshoptDecoder(window.MeshoptDecoder);
-        l.load(CENA + 'terreno.glb', ok, undefined, erro);
+      camadasPromessa, dadosPromessa,
+      glbPromessa.then(function (buf) {
+        return new Promise(function (ok, erro) {
+          var l = new THREE.GLTFLoader();
+          if (window.MeshoptDecoder) l.setMeshoptDecoder(window.MeshoptDecoder);
+          l.parse(buf, CENA, ok, erro);
+        });
       })
-    ]).then(function (r) { monta(r[0], r[1], r[2]); })
+    ]).then(function (r) { if (aviso) aviso.classList.add('pronto'); monta(r[0], r[1], r[2]); })
       .catch(function (e) { console.log('[hero3d] cena indisponível:', e); });
 
     function monta(C, D, gltf) {
       var bb = C.bbox;
       var Q = new URLSearchParams(location.search);   /* ajuste fino pela URL (só para testes) */
       var CAM = { th: +(Q.get('th') || 2.35), ph: +(Q.get('ph') || 0.48), R: +(Q.get('R') || 440) };
-      var CAMM = { th: +(Q.get('mth') || 0), ph: +(Q.get('mph') || 0.8), R: +(Q.get('mR') || 470) };   /* celular (retrato) */
+      var CAMM = { th: +(Q.get('mth') || Math.PI), ph: +(Q.get('mph') || 0.8), R: +(Q.get('mR') || 470) };   /* celular (retrato) */
       var cx = (bb.xmin + bb.xmax) / 2, cz = (bb.zmin + bb.zmax) / 2;
       var yb = bb.ymin;
       root.position.set(-cx, -yb, -cz);
@@ -859,10 +903,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       window.__hero3d = { quadro: quadro };   /* para testes */
       if (reduz) { quadro(99); return; }
+      /* relógio só anda com o hero visível: se a página abrir em segundo plano ou rolada,
+         a animação começa quando a pessoa realmente olha para ela */
+      var relogio = 0, ultimo = null;
       (function loop() {
         requestAnimationFrame(loop);
-        if (!visivel || document.hidden) return;
-        quadro(congela ? parseFloat(congela[1]) : (performance.now() - t0) / 1000);
+        if (!visivel || document.hidden) { ultimo = null; return; }
+        var agora = performance.now();
+        if (ultimo !== null) relogio += Math.min(0.1, (agora - ultimo) / 1000);
+        ultimo = agora;
+        quadro(congela ? parseFloat(congela[1]) : relogio);
       })();
     }
   }
