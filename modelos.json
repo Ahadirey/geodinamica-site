@@ -54,16 +54,23 @@
     "data": "2026-06-10",
     "vista": {
       "spherical": {
-        "theta": -0.9850000000000024,
-        "phi": 1.179999999999999,
-        "radius": 2.1000000000000005
+        "theta": -1.2700000000000147,
+        "phi": 1.2700000000000011,
+        "radius": 2.7
       },
       "panOffset": {
-        "x": -0.07799999999999999,
-        "y": -0.5910000000000004
+        "x": -0.3808715671108347,
+        "y": -0.25787002337970744,
+        "z": 0.25328249055365964
       }
     },
-    "thumb": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/thumb_rpab.jpg"
+    "thumb": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/thumb_rpab.jpg",
+    "aparencia": {
+      "brilho_modelo": 0.8,
+      "brilho_contexto": 1.2,
+      "altura_relativa_m": 5.7,
+      "nevoa": 0.2
+    }
   },
   {
     "id": "mozarahigh",
