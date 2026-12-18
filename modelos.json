@@ -257,6 +257,25 @@
     "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/PEDASERRA_3D_SIRGAS.glb",
     "tipo": "Fotogrametria",
     "publico": true,
-    "data": "2026-12-18"
+    "data": "2026-12-18",
+    "vista": {
+      "spherical": {
+        "theta": 1.8449999999999975,
+        "phi": 1.1699999999999997,
+        "radius": 2.4000000000000004
+      },
+      "panOffset": {
+        "x": 0.29454823291018206,
+        "y": -0.47452243765496854,
+        "z": 0.15057341116631415
+      }
+    },
+    "aparencia": {
+      "brilho_modelo": 0.95,
+      "brilho_contexto": 1.1,
+      "altura_relativa_m": 3.6,
+      "nevoa": 0.5
+    },
+    "thumb": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/thumb_pedaserra-3d-sirgas.jpg"
   }
 ]
