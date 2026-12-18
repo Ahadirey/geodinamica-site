@@ -145,9 +145,15 @@
   }
   .cp-item.on .cp-chave { background: rgba(63,191,143,0.45); }
   .cp-item.on .cp-chave i { transform: translateX(12px); background: #fff; }
+  .cp-sw.ctx { background: linear-gradient(135deg, #5b6b3a 0%, #2f4a2c 55%, #7a6a4a 100%); border: 1px solid rgba(255,255,255,0.25); }
   @media (max-width: 768px) {
     #camadas-painel { top: 3.4rem; right: 0.8rem; width: 214px; }
   }
+  /* crédito do contexto SIG-SC (só aparece se o modelo tiver <modelo>.contexto.glb) */
+  #ctx-credito { position: absolute; right: 1.5rem; bottom: 3.3rem; z-index: 5; font-size: 0.6rem; letter-spacing: 0.06em;
+                 color: rgba(255,255,255,0.28); pointer-events: none; display: none; }
+  #ctx-credito.visivel { display: block; }
+  @media (max-width: 768px) { #ctx-credito { right: 0.8rem; bottom: 0.35rem; font-size: 0.55rem; } }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
 </head>
@@ -222,6 +228,7 @@
 
 <canvas id="axis-gizmo" width="86" height="86"></canvas>
 <div class="geo-badge">geodinamicasa.com.br</div>
+<div id="ctx-credito">Contexto: SIG-SC/SDE-SC 2012</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
@@ -272,6 +279,7 @@ let vistaCarregada = false; // flag para não sobrescrever vista com radius padr
 
 // Busca e armazena a vista — aplicada após o modelo carregar
 let vistaSalva = null;
+let aparenciaSalva = null;          // brilho/altura/névoa fixados no admin (Editar vista) — o visitante não mexe
 async function buscarVista() {
   try {
     const r = await fetch('modelos.json?v=' + Date.now());
@@ -279,6 +287,7 @@ async function buscarVista() {
     const arquivo = modelUrl.split('/').pop();
     const modelo = modelos.find(m => m.arquivo === arquivo || m.url === modelUrl);
     if (modelo && modelo.vista) vistaSalva = modelo.vista;
+    if (modelo && modelo.aparencia) aparenciaSalva = modelo.aparencia;
   } catch(e) { /* sem vista */ }
 }
 const vistaPronta = buscarVista();   // o modelo espera a vista antes de enquadrar
@@ -454,7 +463,9 @@ function loadGLB(url) {
                 side: THREE.DoubleSide,
                 transparent: mat.transparent || false,
                 alphaTest: mat.alphaTest || 0,
+                fog: false,                     // névoa só no contexto
               });
+              matsModelo.push(basic);
               // Substitui o material no node
               if (Array.isArray(node.material)) {
                 const idx = node.material.indexOf(mat);
@@ -467,6 +478,10 @@ function loadGLB(url) {
 
           scene.add(model);
           carregarCamadas(model);   // camadas vetoriais, se houver <glb>.camadas.json
+          vistaPronta.finally(() => {
+            aplicarAparencia();
+            carregarContexto(model, loader, scale, size);   // contexto SIG-SC, se houver <glb>.contexto.glb
+          });
           // Aplica a vista salva no admin (se existir), senão usa o enquadramento padrão
           vistaPronta.finally(() => {
             if (vistaSalva) {
@@ -531,6 +546,7 @@ async function carregarCamadas(model) {
     g.setPositions(a);
     const m = new THREE.LineMaterial({ color: lin(cor), linewidth: larg, transparent: true, opacity: opac });
     m.depthTest = false; m.depthWrite = false;   // por cima do modelo (árvores, casas)
+    m.fog = false;
     m.resolution.set(W, H); camadasMats.push(m);
     const l = new THREE.Line2(g, m); l.computeLineDistances(); l.renderOrder = ordem;
     return { l, m, base: opac };
@@ -540,7 +556,7 @@ async function carregarCamadas(model) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
     g.setIndex(P.idx);
     const m = new THREE.MeshBasicMaterial({ color: lin(cor), transparent: true, opacity: alfa,
-                                            depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+                                            depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const me = new THREE.Mesh(g, m); me.renderOrder = 5;
     return { l: me, m, base: alfa };
   }
@@ -573,6 +589,17 @@ async function carregarCamadas(model) {
   montarPainel(D);
 }
 
+let painelLigado = false;
+function mostrarPainel() {
+  const painel = document.getElementById('camadas-painel');
+  if (painelLigado) return painel;
+  painelLigado = true;
+  painel.classList.add('visivel');
+  if (window.matchMedia('(max-width: 768px)').matches) painel.classList.add('fechado');
+  painel.querySelector('.cp-topo').addEventListener('click', () => painel.classList.toggle('fechado'));
+  return painel;
+}
+
 function montarPainel(D) {
   const ids = Object.keys(camadasGrupos);
   if (!ids.length) return;
@@ -602,11 +629,9 @@ function montarPainel(D) {
       const g = camadasGrupos[id]; g.alvo = g.alvo ? 0 : 1;
       b.classList.toggle('on', !!g.alvo); b.setAttribute('aria-pressed', g.alvo ? 'true' : 'false');
     });
-    lista.appendChild(b);
+    lista.insertBefore(b, lista.querySelector('.cp-item.ctx'));   // o contexto fica sempre por último
   });
-  painel.classList.add('visivel');
-  if (window.matchMedia('(max-width: 768px)').matches) painel.classList.add('fechado');
-  painel.querySelector('.cp-topo').addEventListener('click', () => painel.classList.toggle('fechado'));
+  mostrarPainel();
 }
 
 // liga/desliga com fade (chamado a cada quadro)
@@ -621,10 +646,79 @@ function atualizarCamadas() {
 }
 window.addEventListener('resize', () => camadasMats.forEach(m => m.resolution.set(window.innerWidth, window.innerHeight)));
 
+// ─── CONTEXTO SIG-SC (relevo + ortofoto em volta do modelo) ──────────────────
+// Gerado na aba "Contexto 3D" do Geodinâmica Studio e enviado ao R2 AO LADO do GLB:
+//   .../modelo_x.glb  →  .../modelo_x.contexto.glb        (ou ?contexto=<url>)
+// Mesmo shift do modelo: entra como FILHO do modelo, sem transformação (gira/escala junto, como as camadas).
+// Aparência (brilho do contexto e do modelo, altura relativa, névoa) vem do modelos.json ("aparencia"), fixada
+// no admin.html → Editar vista. O visitante só liga/desliga o contexto — e só no computador (celular: sempre ligado).
+const APARENCIA_PADRAO = { brilho_contexto: 0.75, brilho_modelo: 1, altura_relativa_m: 0, nevoa: 0.6 };
+const matsModelo = [], matsContexto = [];
+const ctx = { grupo: null, raio: 1, buffer: 1, nevoa: 0.6 };
+const fogCtx = new THREE.Fog(0x1e2422, 10, 50);
+const DESKTOP = !window.matchMedia('(hover: none) and (pointer: coarse)').matches && !window.matchMedia('(max-width: 768px)').matches;
+function aparencia() { return Object.assign({}, APARENCIA_PADRAO, aparenciaSalva || {}); }
+// névoa: começa um pouco além do modelo e fecha dentro do contexto — MESMA conta do Studio (contexto3d_vista.js) e do admin
+function nevoaFaixa(distCamera, raioModelo, buffer, nevoa) {
+  const near = distCamera + raioModelo * 0.6;
+  return { near, far: near + (buffer * 0.6) / Math.max(nevoa, 0.05) };
+}
+function aplicarAparencia() {
+  const a = aparencia();
+  matsModelo.forEach(m => m.color.setScalar(a.brilho_modelo));
+  matsContexto.forEach(m => m.color.setScalar(a.brilho_contexto));
+  if (ctx.grupo) ctx.grupo.position.y = Number(a.altura_relativa_m) || 0;   // metros: o grupo é filho do modelo
+  ctx.nevoa = Number(a.nevoa) || 0;
+  scene.fog = ctx.grupo && ctx.grupo.visible && ctx.nevoa > 0.001 ? fogCtx : null;
+}
+function atualizarNevoa() {
+  if (!scene.fog) return;
+  const alvo = new THREE.Vector3(target.x + panOffset.x, target.y + panOffset.y, target.z + panOffset.z);
+  const f = nevoaFaixa(camera.position.distanceTo(alvo), ctx.raio, ctx.buffer, ctx.nevoa);
+  fogCtx.near = f.near; fogCtx.far = f.far;
+}
+function carregarContexto(model, loader, scale, size) {
+  const url = params.get('contexto') || modelUrl.replace(/\.glb(\?.*)?$/i, '.contexto.glb');
+  loader.load(url, (g) => {
+    const grupo = g.scene;
+    const aniso = renderer.capabilities.getMaxAnisotropy();
+    grupo.traverse(o => {
+      if (!o.isMesh) return;
+      const map = o.material.map || null;
+      if (map) { map.encoding = THREE.sRGBEncoding; map.anisotropy = aniso; map.needsUpdate = true; }
+      o.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, fog: true });
+      matsContexto.push(o.material);
+    });
+    model.add(grupo);
+    ctx.grupo = grupo;
+    // medidas na escala da cena: raio do modelo e largura do buffer (para a névoa)
+    const sc = new THREE.Box3().setFromObject(grupo).getSize(new THREE.Vector3());
+    ctx.raio = Math.max(size.x, size.z) * scale / 2;
+    ctx.buffer = Math.max(0.05, (Math.max(sc.x, sc.z) - Math.max(size.x, size.z) * scale) / 2);
+    camera.far = Math.max(camera.far, (ctx.raio + ctx.buffer) * 40); camera.updateProjectionMatrix();
+    aplicarAparencia();
+    document.getElementById('ctx-credito').classList.add('visivel');
+    if (DESKTOP) {
+      const painel = mostrarPainel(), lista = painel.querySelector('.cp-lista');
+      const b = document.createElement('button');
+      b.className = 'cp-item ctx on'; b.type = 'button'; b.setAttribute('aria-pressed', 'true');
+      b.innerHTML = '<span class="cp-sw ctx"></span><span class="cp-txt"><span class="cp-nome">Contexto do entorno</span>' +
+                    '<span class="cp-val">relevo e ortofoto SIG-SC 2012</span></span><span class="cp-chave"><i></i></span>';
+      b.addEventListener('click', () => {
+        grupo.visible = !grupo.visible;
+        b.classList.toggle('on', grupo.visible); b.setAttribute('aria-pressed', grupo.visible ? 'true' : 'false');
+        document.getElementById('ctx-credito').classList.toggle('visivel', grupo.visible);
+        aplicarAparencia();
+      });
+      lista.appendChild(b);
+    }
+  }, undefined, () => { /* modelo sem contexto: segue como antes */ });
+}
+
 loadGLB(modelUrl);
 updateCamera();
 
-function animate() { requestAnimationFrame(animate); atualizarCamadas(); renderer.render(scene, camera); }
+function animate() { requestAnimationFrame(animate); atualizarCamadas(); atualizarNevoa(); renderer.render(scene, camera); }
 animate();
 
 // ─── GIZMO ────────────────────────────────────────────────────────────────────

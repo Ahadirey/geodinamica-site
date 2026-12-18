@@ -114,6 +114,14 @@
   .vista-val-label { font-size: 0.68rem; color: rgba(255,255,255,0.3); }
   .vista-val { font-size: 0.75rem; font-weight: 500; color: rgba(255,255,255,0.65); font-family: monospace; }
   .editor-actions { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+  /* Aparência (17/12/2026): brilho, altura relativa e névoa — fixados por modelo e salvos com a vista */
+  .aparencia { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; }
+  .ap-item label { display: flex; justify-content: space-between; font-size: 0.68rem; color: rgba(255,255,255,0.45); }
+  .ap-item label b { font-family: monospace; font-weight: 500; color: rgba(255,255,255,0.7); }
+  .ap-item input[type=range] { width: 100%; accent-color: #3FBF8F; margin: 0.25rem 0 0.15rem; }
+  .ap-item small { display: block; font-size: 0.62rem; line-height: 1.45; color: rgba(255,255,255,0.28); }
+  .ap-ctx-off { font-size: 0.66rem; line-height: 1.5; color: rgba(255,255,255,0.3); }
+  .ap-chk { display: flex; align-items: center; gap: 0.45rem; font-size: 0.7rem; color: rgba(255,255,255,0.55); cursor: pointer; }
   .save-status { font-size: 0.7rem; text-align: center; padding: 0.4rem; border-radius: 3px; display: none; }
   .save-status.ok { display: block; color: var(--verde-claro); background: rgba(103,193,135,0.08); border: 1px solid rgba(103,193,135,0.18); }
   .save-status.err { display: block; color: #ff6b6b; background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.18); }
@@ -272,6 +280,8 @@
       <div class="vista-val-row"><span class="vista-val-label">Pan X</span><span class="vista-val" id="val-panx">0.000</span></div>
       <div class="vista-val-row"><span class="vista-val-label">Pan Y</span><span class="vista-val" id="val-pany">0.000</span></div>
     </div>
+    <div class="editor-section-title">Aparência no site</div>
+    <div class="aparencia" id="aparencia"></div>
     <div class="editor-actions">
       <div class="save-status" id="save-status"></div>
       <button class="btn-salvar" id="btn-salvar-vista">💾 Salvar vista</button>
@@ -287,7 +297,7 @@
       <span>Carregando modelo...</span>
     </div>
     <canvas id="editor-canvas"></canvas>
-    <div class="editor-hint">Ajuste a vista e clique em "Salvar vista"</div>
+    <div class="editor-hint">Ajuste a vista e a aparência e clique em "Salvar vista"</div>
   </div>
 </div>
 
@@ -593,8 +603,90 @@ function abrirEditorVista(idx) {
     editorSph = { theta: 0.3, phi: 1.0, radius: 5 };
     editorPan = { x: 0, y: 0, z: 0 };
   }
+  edAp = Object.assign({}, AP_PADRAO, m.aparencia || {});
+  edApDoModelo = !!m.aparencia;
+  edCtx = { grupo: null, raio: 1, buffer: 1 }; edMatsModelo = []; edMatsCtx = [];
+  desenharAparencia();
   iniciarEditorRenderer();
   carregarModeloEditor(m.url);
+}
+
+// ── APARÊNCIA (brilho, altura relativa, névoa) ───────────────────────────────
+// Salva em modelos.json → "aparencia", junto com a vista. O viewer.html aplica e o visitante não mexe.
+// O contexto SIG-SC (<modelo>.contexto.glb, gerado na aba Contexto 3D do Geodinâmica Studio) fica no R2 ao lado do GLB.
+// Sem "aparencia" no modelo, os controles partem do "visual" do <modelo>.contexto.json (se tiver subido) ou do padrão.
+const AP_PADRAO = { brilho_contexto: 0.75, brilho_modelo: 1, altura_relativa_m: 0, nevoa: 0.6 };
+const AP_CAMPOS = [
+  { k: 'brilho_modelo', rot: 'Brilho do modelo', min: 0.5, max: 1.5, passo: 0.05, d: 2, ctx: false,
+    dica: '1 = textura do Metashape como veio. Acima clareia (voo nublado); abaixo escurece.' },
+  { k: 'brilho_contexto', rot: 'Brilho do contexto', min: 0.2, max: 1.3, passo: 0.05, d: 2, ctx: true,
+    dica: '1 = ortofoto do SIG-SC como veio. 0,6–0,85 apaga o entorno e o modelo se destaca.' },
+  { k: 'altura_relativa_m', rot: 'Altura relativa do contexto (m)', min: -20, max: 20, passo: 0.1, d: 1, ctx: true,
+    dica: 'Sobe (+) ou desce (−) o contexto em relação ao modelo. Contexto aparecendo por cima na borda = descer; vão por baixo = subir.' },
+  { k: 'nevoa', rot: 'Névoa no contexto', min: 0, max: 1, passo: 0.05, d: 2, ctx: true,
+    dica: '0 = sem névoa. 0,6 = o entorno some perto do fim do contexto. 1 = some logo depois do modelo. O modelo nunca recebe névoa.' },
+];
+let edAp = { ...AP_PADRAO }, edApDoModelo = false, edCtx = { grupo: null, raio: 1, buffer: 1 }, edMatsModelo = [], edMatsCtx = [];
+const edFog = new THREE.Fog(0x1a1f1d, 10, 50);
+function nevoaFaixa(distCamera, raioModelo, buffer, nevoa) {   // MESMA conta do viewer.html e do Studio
+  const near = distCamera + raioModelo * 0.6;
+  return { near, far: near + (buffer * 0.6) / Math.max(nevoa, 0.05) };
+}
+function desenharAparencia() {
+  const el = document.getElementById('aparencia');
+  const temCtx = !!edCtx.grupo;
+  el.innerHTML = AP_CAMPOS.filter(c => !c.ctx || temCtx).map(c => `
+    <div class="ap-item"><label>${c.rot} <b id="ap-v-${c.k}">${Number(edAp[c.k]).toFixed(c.d)}</b></label>
+      <input type="range" data-ap="${c.k}" min="${c.min}" max="${c.max}" step="${c.passo}" value="${edAp[c.k]}">
+      <small>${c.dica}</small></div>`).join('') +
+    (temCtx ? `<label class="ap-chk"><input type="checkbox" id="ap-ver-ctx" ${edCtx.grupo.visible ? 'checked' : ''}> Mostrar o contexto aqui (só no editor)</label>`
+            : '<div class="ap-ctx-off">Sem contexto SIG-SC: suba o <b>&lt;modelo&gt;.contexto.glb</b> (aba Contexto 3D do Studio) na mesma pasta do modelo no R2 para aparecerem os ajustes do contexto.</div>');
+  el.querySelectorAll('[data-ap]').forEach(i => i.oninput = () => {
+    const c = AP_CAMPOS.find(x => x.k === i.dataset.ap);
+    edAp[c.k] = Number(i.value);
+    document.getElementById('ap-v-' + c.k).textContent = edAp[c.k].toFixed(c.d);
+    aplicarAparenciaEditor();
+  });
+  const chk = document.getElementById('ap-ver-ctx');
+  if (chk) chk.onchange = () => { edCtx.grupo.visible = chk.checked; aplicarAparenciaEditor(); };
+}
+function aplicarAparenciaEditor() {
+  edMatsModelo.forEach(m => m.color.setScalar(edAp.brilho_modelo));
+  edMatsCtx.forEach(m => m.color.setScalar(edAp.brilho_contexto));
+  if (edCtx.grupo) edCtx.grupo.position.y = edAp.altura_relativa_m;
+  if (editorScene) editorScene.fog = edCtx.grupo && edCtx.grupo.visible && edAp.nevoa > 0.001 ? edFog : null;
+}
+function atualizarNevoaEditor() {
+  if (!editorScene || !editorScene.fog || !editorCamera) return;
+  const alvo = new THREE.Vector3(editorPan.x, editorPan.y, editorPan.z ?? 0);
+  const f = nevoaFaixa(editorCamera.position.distanceTo(alvo), edCtx.raio, edCtx.buffer, edAp.nevoa);
+  edFog.near = f.near; edFog.far = f.far;
+}
+function carregarContextoEditor(loader, model, url, scale, size) {
+  const urlCtx = url.replace(/\.glb(\?.*)?$/i, '.contexto.glb');
+  const idx = currentIdx;
+  loader.load(urlCtx, (g) => {
+    if (currentIdx !== idx || !editorScene) return;           // fechou/trocou de modelo no meio
+    const grupo = g.scene;
+    grupo.traverse(o => {
+      if (!o.isMesh) return;
+      const map = o.material.map || null;
+      if (map) { map.encoding = THREE.sRGBEncoding; map.anisotropy = editorRenderer.capabilities.getMaxAnisotropy(); map.needsUpdate = true; }
+      o.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, fog: true });
+      edMatsCtx.push(o.material);
+    });
+    model.add(grupo);
+    edCtx.grupo = grupo;
+    const sc = new THREE.Box3().setFromObject(grupo).getSize(new THREE.Vector3());
+    edCtx.raio = Math.max(size.x, size.z) * scale / 2;
+    edCtx.buffer = Math.max(0.05, (Math.max(sc.x, sc.z) - Math.max(size.x, size.z) * scale) / 2);
+    editorCamera.far = Math.max(editorCamera.far, (edCtx.raio + edCtx.buffer) * 40); editorCamera.updateProjectionMatrix();
+    const fim = () => { aplicarAparenciaEditor(); desenharAparencia(); };
+    if (edApDoModelo) { fim(); return; }
+    fetch(url.replace(/\.glb(\?.*)?$/i, '.contexto.json')).then(r => r.ok ? r.json() : null)    // "visual" salvo no Studio
+      .then(j => { if (j && j.visual && currentIdx === idx) AP_CAMPOS.forEach(c => { if (j.visual[c.k] != null) edAp[c.k] = Number(j.visual[c.k]); }); })
+      .catch(() => {}).finally(fim);
+  }, undefined, () => { /* sem contexto */ });
 }
 
 function fecharEditor() {
@@ -645,7 +737,7 @@ function iniciarEditorRenderer() {
   canvas.onmouseup = canvas.onmouseleave = () => { isDragging = false; isPanning = false; };
   canvas.oncontextmenu = e => e.preventDefault();
   canvas.onwheel = e => { editorSph.radius = Math.max(0.3, Math.min(50, editorSph.radius + e.deltaY * 0.003)); editorUpdateCam(); };
-  (function loop() { editorAnimId = requestAnimationFrame(loop); if (editorRenderer && editorScene && editorCamera) editorRenderer.render(editorScene, editorCamera); })();
+  (function loop() { editorAnimId = requestAnimationFrame(loop); if (editorRenderer && editorScene && editorCamera) { atualizarNevoaEditor(); editorRenderer.render(editorScene, editorCamera); } })();
 }
 
 function editorUpdateCam() {
@@ -695,11 +787,14 @@ function carregarModeloEditor(url) {
         const mats = Array.isArray(node.material) ? node.material : [node.material];
         mats.forEach((mat, i) => {
           if (mat.map) { mat.map.encoding = THREE.sRGBEncoding; mat.map.anisotropy = editorRenderer.capabilities.getMaxAnisotropy(); mat.map.needsUpdate = true; }
-          const b = new THREE.MeshBasicMaterial({ map: mat.map, side: THREE.DoubleSide });
+          const b = new THREE.MeshBasicMaterial({ map: mat.map, side: THREE.DoubleSide, fog: false });
+          edMatsModelo.push(b);
           if (Array.isArray(node.material)) node.material[i] = b; else node.material = b;
         });
       });
       editorScene.add(model);
+      aplicarAparenciaEditor();
+      carregarContextoEditor(loader, model, url, scale, size);
       if (!modelosData[currentIdx]?.vista) editorSph.radius = maxDim * scale * 1.4;
       editorUpdateCam();
       document.getElementById('editor-loading').classList.add('hidden');
@@ -733,6 +828,9 @@ document.getElementById('btn-salvar-vista').addEventListener('click', async () =
     if (!thumbResp.ok) throw new Error('Thumb: ' + (thumbResult.error || 'erro'));
 
     modelosData[currentIdx].vista = { spherical: { ...editorSph }, panOffset: { ...editorPan } };
+    const ap = { brilho_modelo: edAp.brilho_modelo };
+    if (edCtx.grupo) Object.assign(ap, { brilho_contexto: edAp.brilho_contexto, altura_relativa_m: edAp.altura_relativa_m, nevoa: edAp.nevoa });
+    modelosData[currentIdx].aparencia = ap;
     modelosData[currentIdx].thumb = thumbResult.url;
 
     status.textContent = 'Salvando vista...';
