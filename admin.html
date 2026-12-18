@@ -692,6 +692,7 @@ function carregarContextoEditor(loader, model, url, scale, size) {
 function fecharEditor() {
   document.getElementById('editor-modal').classList.remove('visible');
   if (editorAnimId) cancelAnimationFrame(editorAnimId);
+  if (window._edRO) { window._edRO.disconnect(); window._edRO = null; }
   if (editorRenderer) { editorRenderer.dispose(); editorRenderer = null; }
   editorScene = null; currentIdx = null;
 }
@@ -706,7 +707,18 @@ function iniciarEditorRenderer() {
   editorRenderer.outputEncoding = THREE.sRGBEncoding;
   editorRenderer.toneMapping = THREE.NoToneMapping;
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
-  editorRenderer.setSize(w, h);
+  editorRenderer.setSize(w, h, false);          // o CSS (100%) manda no tamanho na tela; aqui só a resolução
+  // A área do 3D pode mudar depois de aberta (maximizar a janela, zoom do navegador, layout assentando):
+  // acompanha sempre, senão o desenho fica num retângulo menor no canto (17/12/2026).
+  if (window._edRO) window._edRO.disconnect();
+  window._edRO = new ResizeObserver(() => {
+    if (!editorRenderer || !editorCamera) return;
+    const w2 = canvas.parentElement.clientWidth, h2 = canvas.parentElement.clientHeight;
+    if (!w2 || !h2) return;
+    editorRenderer.setSize(w2, h2, false);
+    editorCamera.aspect = w2 / h2; editorCamera.updateProjectionMatrix();
+  });
+  window._edRO.observe(canvas.parentElement);
   editorScene = new THREE.Scene();
   editorScene.background = new THREE.Color(0x1a1f1d);
   editorCamera = new THREE.PerspectiveCamera(45, w / h, 0.01, 1000);
