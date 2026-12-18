@@ -248,5 +248,15 @@
       }
     },
     "thumb": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/thumb_3dfabiano.jpg"
+  },
+  {
+    "id": "pedaserra-3d",
+    "nome": "Pé da Serra",
+    "descricao": "Aerolevantamento Planialtimétrico",
+    "arquivo": "PEDASERRA_3D.glb",
+    "url": "https://pub-2a76e30d86404683aa14800e5a945b61.r2.dev/PEDASERRA_3D.glb",
+    "tipo": "Fotogrametria",
+    "publico": true,
+    "data": "2026-12-18"
   }
 ]
